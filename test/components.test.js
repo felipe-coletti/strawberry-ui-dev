@@ -383,6 +383,13 @@ test('text has enough contrast in both themes', () => {
 	equal(low, [])
 })
 
+test('the accessibility guide covers every component', async () => {
+	const guide = await (await fetch('../docs/accessibility.md')).text()
+	const types = await (await fetch('../src/index.d.ts')).text()
+	const tags = types.match(/'sb-[\w-]+'/g).map(tag => tag.slice(1, -1))
+	equal(tags.filter(tag => !guide.includes(`\`${tag}\``)), [])
+})
+
 test('the theme is applied, announced and restored', () => {
 	const { getTheme, restoreTheme, setTheme } = library
 	const saved = localStorage.getItem('theme')
