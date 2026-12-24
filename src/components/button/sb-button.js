@@ -6,18 +6,18 @@ import { buttonStyles } from './sb-button.styles.js'
 
 export class Button extends FormElement {
 	static props = {
-		variant: 'filled',
-		tone: 'accent',
-		size: 'medium',
-		type: 'submit',
+		variant: ['filled', 'outline', 'ghost'],
+		tone: ['accent', 'neutral', 'positive', 'warning', 'negative'],
+		size: ['medium', 'small', 'large'],
+		type: ['submit', 'button', 'reset'],
 		icon: '',
-		iconPosition: 'start',
+		iconPosition: ['start', 'end'],
 		fullWidth: false,
 		loading: false,
 		disabled: false,
 		name: '',
 		value: '',
-		href: null,
+		to: null,
 		target: null,
 		rel: null
 	}
@@ -37,6 +37,7 @@ export class Button extends FormElement {
 		this._iconSlot = this._find('slot[name=icon]')
 		this._labelSlot = this._find('slot:not([name])')
 
+		this._blockDisabledClicks()
 		this._delegateClicks()
 		this.shadowRoot.addEventListener('click', event => this._handleClick(event))
 		this.shadowRoot.addEventListener('slotchange', () => this._update())
@@ -48,7 +49,7 @@ export class Button extends FormElement {
 	_syncForm() {}
 
 	_handleClick(event) {
-		if (this.href !== null || !this.form || !['submit', 'reset'].includes(this.type)) return
+		if (this.to !== null || !this.form || this.type === 'button') return
 
 		// After every listener has run, so that preventDefault() works as in a native button
 		setTimeout(() => {
@@ -68,7 +69,7 @@ export class Button extends FormElement {
 	}
 
 	_update() {
-		const isLink = this.href !== null
+		const isLink = this.to !== null
 		const hasIcon = Boolean(this.icon) || this._iconSlot.assignedNodes().length > 0
 
 		this._root = this._changeTag(this._root, isLink ? 'a' : 'button')
@@ -80,7 +81,7 @@ export class Button extends FormElement {
 		setOptionalAttribute(this._root, 'aria-label', this.getAttribute('aria-label'))
 
 		if (isLink) {
-			this._root.setAttribute('href', this.href)
+			this._root.setAttribute('href', this.to)
 			setOptionalAttribute(this._root, 'target', this.target)
 			setOptionalAttribute(this._root, 'rel', this.rel)
 		} else {

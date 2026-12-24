@@ -7,13 +7,14 @@ early.variant = 'ghost'
 
 const library = await import('../src/index.js')
 
-const $ = selector => root.querySelector(selector)
-const inner = (host, selector) => (typeof host === 'string' ? $(host) : host).shadowRoot.querySelector(selector)
-const wait = (time = 0) => new Promise(resolve => setTimeout(resolve, time))
+const find = selector => root.querySelector(selector)
+const inner = (host, selector) => (typeof host === 'string' ? find(host) : host).shadowRoot.querySelector(selector)
+const nextTask = () => new Promise(resolve => setTimeout(resolve))
+const next = (target, type) => new Promise(resolve => target.addEventListener(type, resolve, { once: true }))
 
 function render(html) {
 	root.innerHTML = html
-	$('form')?.addEventListener('submit', event => event.preventDefault())
+	find('form')?.addEventListener('submit', event => event.preventDefault())
 }
 
 function record(target, ...types) {
@@ -28,7 +29,7 @@ function press(target, ...keys) {
 	}
 }
 
-const formData = () => Object.fromEntries(new FormData($('form')))
+const formData = () => Object.fromEntries(new FormData(find('form')))
 
 test('keeps properties set before the element is defined', () => {
 	equal(early.getAttribute('variant'), 'ghost')
@@ -86,54 +87,62 @@ test('reset goes back to the attributes', async () => {
 		<sb-button type="reset">Reset</sb-button>
 	</form>`)
 	const initial = formData()
-	$('sb-text-field').value = 'b'
-	$('sb-checkbox').checked = false
-	$('sb-select-field').value = ''
+	find('sb-text-field').value = 'b'
+	find('sb-checkbox').checked = false
+	find('sb-select-field').value = ''
 	equal(formData(), { text: 'b', select: '' })
-	$('sb-button').click()
-	await wait(20)
+	const reset = next(find('form'), 'reset')
+	find('sb-button').click()
+	await reset
+	await nextTask()
 	equal(formData(), initial)
 })
 
 test('the button submits with its value, unless prevented', async () => {
 	render('<form><sb-button name="action" value="save">Save</sb-button></form>')
 	const sent = []
-	$('form').addEventListener('submit', () => sent.push(formData().action))
-	$('sb-button').addEventListener('click', event => event.preventDefault(), { once: true })
-	$('sb-button').click()
-	await wait(20)
-	equal(sent, [])
-	$('sb-button').click()
-	await wait(20)
+	find('form').addEventListener('submit', () => sent.push(formData().action))
+	find('sb-button').addEventListener('click', event => event.preventDefault(), { once: true })
+	const submit = next(find('form'), 'submit')
+	find('sb-button').click()
+	find('sb-button').click()
+	await submit
+	await nextTask()
 	equal(sent, ['save'])
 	equal(formData(), {})
 })
 
 test('host.click() clicks once, and never when disabled', () => {
 	render('<sb-button>A</sb-button><fieldset disabled><sb-button>B</sb-button></fieldset><sb-checkbox></sb-checkbox>')
-	const enabled = record($('sb-button'), 'click')
-	const disabled = record($('fieldset sb-button'), 'click')
-	$('sb-button').click()
-	$('fieldset sb-button').click()
-	$('sb-checkbox').click()
+	const enabled = record(find('sb-button'), 'click')
+	const disabled = record(find('fieldset sb-button'), 'click')
+	find('sb-button').click()
+	find('fieldset sb-button').click()
+	find('sb-checkbox').click()
 	equal(enabled.length, 1)
 	equal(disabled.length, 0)
-	equal($('sb-checkbox').checked, true)
+	equal(find('sb-checkbox').checked, true)
 })
 
-test('the button becomes a link with href, and back', () => {
-	render('<sb-button href="#a">A</sb-button>')
+test('the button becomes a link with `to`, and back', () => {
+	render('<sb-button to="#a">A</sb-button>')
 	equal(inner('sb-button', '.button').localName, 'a')
-	$('sb-button').href = null
+	find('sb-button').to = null
 	equal(inner('sb-button', '.button').localName, 'button')
+})
+
+test('unknown values read as the default', () => {
+	render('<sb-button variant="unknown" size="large">A</sb-button>')
+	const button = root.firstChild
+	equal([button.variant, button.size], ['filled', 'large'])
+	equal(inner(button, '.button').className, 'button filled accent large')
 })
 
 test('Enter in a text field submits the form', async () => {
 	render('<form><sb-text-field></sb-text-field><sb-button>Go</sb-button></form>')
-	const log = record($('form'), 'submit')
+	const submit = next(find('form'), 'submit')
 	press(inner('sb-text-field', 'input'), 'Enter')
-	await wait(20)
-	equal(log, ['submit'])
+	equal((await submit).type, 'submit')
 })
 
 test('required fields are invalid until filled', () => {
@@ -144,13 +153,13 @@ test('required fields are invalid until filled', () => {
 		<sb-radio-button name="r"></sb-radio-button>
 		<sb-checkbox required></sb-checkbox>
 	</form>`)
-	const valid = () => [...$('form').elements].map(element => element.checkValidity())
+	const valid = () => [...find('form').elements].map(element => element.checkValidity())
 	equal(valid(), [false, false, false, false, false])
-	$('sb-text-field').value = 'a'
-	$('sb-select-field').options = [{ value: '1', label: 'One' }]
-	$('sb-select-field').value = '1'
-	$('sb-radio-button:nth-of-type(2)').checked = true
-	$('sb-checkbox').checked = true
+	find('sb-text-field').value = 'a'
+	find('sb-select-field').options = [{ value: '1', label: 'One' }]
+	find('sb-select-field').value = '1'
+	find('sb-radio-button:nth-of-type(2)').checked = true
+	find('sb-checkbox').checked = true
 	equal(valid(), [true, true, true, true, true])
 })
 
@@ -176,13 +185,13 @@ test('checkbox and switch dispatch one input and one change per click', () => {
 		const log = record(root.firstChild, 'input', 'change')
 		inner(tag, '.text').click()
 		equal(log, ['input', 'change'])
-		equal($(tag).checked, true)
+		equal(find(tag).checked, true)
 	}
 })
 
 test('select field works with the keyboard and the mouse', () => {
 	render('<sb-select-field label="Fruit" placeholder="Pick"></sb-select-field>')
-	const select = $('sb-select-field')
+	const select = find('sb-select-field')
 	const log = record(select, 'change')
 	select.options = [{ value: 'a', label: 'Apple' }, { value: 'b', label: 'Banana' }]
 	const button = inner(select, 'button')
@@ -203,22 +212,22 @@ test('select field works with the keyboard and the mouse', () => {
 
 test('the field names and describes its control', async () => {
 	render('<sb-field label="Notes" error error-message="Bad"><textarea></textarea></sb-field>')
-	await wait()
-	const attributes = () => ['aria-label', 'aria-description', 'aria-invalid'].map(name => $('textarea').getAttribute(name))
+	await next(inner('sb-field', 'slot'), 'slotchange')
+	const attributes = () => ['aria-label', 'aria-description', 'aria-invalid'].map(name => find('textarea').getAttribute(name))
 	equal(attributes(), ['Notes', 'Bad', 'true'])
 	inner('sb-field', '.label').click()
-	equal(document.activeElement === $('textarea'), true)
-	$('sb-field').error = false
+	equal(document.activeElement === find('textarea'), true)
+	find('sb-field').error = false
 	equal(attributes(), ['Notes', null, null])
 })
 
 test('search bar searches, and clears', () => {
 	render('<sb-search-bar value="berry"></sb-search-bar>')
-	const log = record($('sb-search-bar'), 'search', 'input', 'change')
+	const log = record(find('sb-search-bar'), 'search', 'input', 'change')
 	press(inner('sb-search-bar', 'input'), 'Enter')
 	inner('sb-search-bar', 'button').click()
 	equal(log, ['search', 'input', 'change'])
-	equal($('sb-search-bar').value, '')
+	equal(find('sb-search-bar').value, '')
 })
 
 for (const [tag, backdrop] of [['sb-modal', '.backdrop'], ['sb-drawer', 'dialog']]) {
@@ -229,26 +238,27 @@ for (const [tag, backdrop] of [['sb-modal', '.backdrop'], ['sb-drawer', 'dialog'
 		const log = record(element, 'close')
 
 		element.show()
-		$('p').click()
+		find('p').click()
 		equal(dialog.open, true)
 
 		// What the browser does on Escape
 		dialog.close()
-		await wait(20)
+		await next(dialog, 'close')
 		equal(element.open, false)
 
 		element.show()
 		inner(element, backdrop).click()
 		equal(element.open, false)
 		equal(log.length, 2)
+		await next(dialog, 'close')
 
 		element.show()
 		root.append(element)
-		await wait(20)
+		await next(dialog, 'close')
 		equal([element.open, dialog.matches(':modal')], [true, true])
 
 		element.close()
-		await wait(20)
+		await next(dialog, 'close')
 		equal(log.length, 2)
 	})
 }
@@ -290,8 +300,8 @@ test('tooltip shows on hover and on focus, and Escape hides it', () => {
 	const log = record(tooltip, 'show', 'hide')
 	tooltip.dispatchEvent(new MouseEvent('mouseenter'))
 	tooltip.dispatchEvent(new MouseEvent('mouseleave'))
-	$('button').dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
-	press($('button'), 'Escape')
+	find('button').dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
+	press(find('button'), 'Escape')
 	equal(log, ['show', 'hide', 'show', 'hide'])
 })
 
@@ -299,7 +309,7 @@ test('progress without a value is indeterminate', () => {
 	render('<sb-progress show-label></sb-progress>')
 	const indeterminate = () => inner('sb-progress', '.linear').classList.contains('indeterminate')
 	equal(indeterminate(), true)
-	$('sb-progress').value = 150
+	find('sb-progress').value = 150
 	equal([indeterminate(), inner('sb-progress', '.value').textContent], [false, '100%'])
 })
 

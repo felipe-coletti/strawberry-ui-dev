@@ -17,7 +17,7 @@ const styles = css(`
 `)
 
 export class Divider extends SbElement {
-	static props = { orientation: 'horizontal' }
+	static props = { orientation: ['horizontal', 'vertical'] }
 	static styles = [styles]
 	static template = ''
 

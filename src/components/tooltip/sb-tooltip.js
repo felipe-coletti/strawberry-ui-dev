@@ -7,7 +7,7 @@ const styles = css(`
 		position: relative;
 	}
 
-	/* The default placement (bottom) is the base, so unknown values fall back to it */
+	/* The default placement, bottom, is the base of the others */
 	.tooltip {
 		background-color: var(--sb-color-text-default);
 		border-radius: var(--sb-radius-xsmall);
@@ -58,7 +58,7 @@ const styles = css(`
 `)
 
 export class Tooltip extends SbElement {
-	static props = { text: '', placement: 'bottom' }
+	static props = { text: '', placement: ['bottom', 'top', 'right', 'left'] }
 	static styles = [styles]
 	static template = `
 		<slot></slot>

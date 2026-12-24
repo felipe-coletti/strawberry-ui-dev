@@ -41,7 +41,7 @@ const styles = css(`
 `)
 
 export class Spinner extends SbElement {
-	static props = { size: 'medium', color: null }
+	static props = { size: ['medium', 'small', 'large', 'xlarge'], color: null }
 	static styles = [styles]
 	static template = '<span class="spinner" part="spinner"></span>'
 

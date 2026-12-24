@@ -23,7 +23,7 @@ Strawberry UI is a library of web components designed to make developers' lives 
 The library is the `src` folder. Copy it to your project, or add the repository as a submodule to follow its versions:
 
 ```sh
-git submodule add <repository-url> strawberry-ui
+git submodule add https://github.com/strawberry-design-system/strawberry-ui strawberry-ui
 ```
 
 Then load it from the page:
@@ -33,7 +33,7 @@ Then load it from the page:
 <script type="module" src="/strawberry-ui/src/index.js"></script>
 ```
 
-`package.json` is there only for projects that already use a package manager. It lets them install the library from its Git address and import it as `@strawberry-ui/elements`. The library isn't published on npm, and the `strawberry-ui` package there is not part of this project.
+The library doesn't depend on npm, but it can be a package: `package.json` lets projects that use a package manager install it from its Git address and import it as `@strawberry-ui/elements`. It isn't published on npm yet, and the `strawberry-ui` package there is not part of this project.
 
 ## Basic usage
 
@@ -47,24 +47,15 @@ To load only what you use, import the components one by one:
 import '/strawberry-ui/src/components/button/sb-button.js'
 ```
 
-Every component and its properties are in [`src/index.d.ts`](src/index.d.ts), and [`demo`](demo) shows them working.
+Every component, with its properties and events, is in [`src/index.d.ts`](src/index.d.ts), and [`demo`](demo) shows them working.
 
 - Each property is also an attribute in kebab-case: `fullWidth` is `full-width`. Booleans are true when the attribute is present, whatever its value.
 - As in native inputs, the `value` and `checked` attributes are the initial state, and the properties are the current one.
 - Form components work inside a `<form>`: they are submitted, validated, reset and disabled with it.
+- `variant` is the shape of a component, and `tone` is what it indicates.
+- A value outside the accepted ones reads as the default, without a message in the console.
+- `to` is the address of every component that is a link.
 - `sb-select-field` takes `<option>` children or an `options` property.
-
-### Events
-
-Listen to them with `addEventListener`, or with your framework's syntax for custom elements.
-
-| Event | From |
-| --- | --- |
-| `input`, `change` | form components and filter chips; `change` also from the pagination |
-| `search` | search bar, on Enter; cancel it to keep the form from being submitted |
-| `delete` | deletable chips |
-| `close` | modal and drawer, when the user closes them |
-| `show`, `hide` | tooltip |
 
 ### React
 

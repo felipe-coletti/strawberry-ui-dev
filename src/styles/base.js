@@ -1,3 +1,4 @@
+// Creates a stylesheet to be shared by shadow roots.
 // Constructable stylesheets don't exist on the server; there, importing a component must not throw
 export function css(text) {
 	if (typeof CSSStyleSheet === 'undefined') return null

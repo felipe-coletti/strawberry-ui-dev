@@ -8,7 +8,7 @@ const styles = css(`
 		display: flex;
 	}
 
-	/* The default placement (left) is the base, so unknown values fall back to it */
+	/* The default placement, left, is the base of the others */
 	.drawer {
 		background-color: var(--sb-color-surface-default);
 		height: 100%;
@@ -38,7 +38,7 @@ const styles = css(`
 `)
 
 export class Drawer extends DialogElement {
-	static props = { ...DialogElement.props, placement: 'left' }
+	static props = { ...DialogElement.props, placement: ['left', 'top', 'right', 'bottom'] }
 	static styles = [dialogStyles, styles]
 	static template = `
 		<dialog part="backdrop">

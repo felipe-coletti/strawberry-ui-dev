@@ -11,7 +11,7 @@ export class SelectField extends FormElement {
 		...FormElement.props,
 		label: '',
 		placeholder: '',
-		size: 'medium',
+		size: ['medium', 'small', 'large'],
 		helperText: '',
 		error: false,
 		errorMessage: '',
@@ -42,6 +42,7 @@ export class SelectField extends FormElement {
 		this._focusedIndex = 0
 		this._list = this._find('.list')
 
+		this._blockDisabledClicks()
 		this._delegateClicks()
 		this._control.addEventListener('click', () => this._toggle(this._list.hidden))
 		this._control.addEventListener('keydown', event => this._handleKeyDown(event))

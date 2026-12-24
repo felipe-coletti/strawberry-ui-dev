@@ -1,6 +1,8 @@
 export * from './scripts/theme.js'
 
+/** The shape */
 export type ButtonVariant = 'filled' | 'outline' | 'ghost'
+/** What it indicates */
 export type Tone = 'accent' | 'neutral' | 'positive' | 'warning' | 'negative'
 export type Size = 'small' | 'medium' | 'large'
 export type Placement = 'top' | 'right' | 'bottom' | 'left'
@@ -23,6 +25,7 @@ declare class SbFormElement extends HTMLElement {
 	setCustomValidity(message: string): void
 }
 
+/** Dispatches `input` and `change` when the user toggles it */
 declare class SbCheckableElement extends SbFormElement {
 	checked: boolean
 	label: string
@@ -30,6 +33,7 @@ declare class SbCheckableElement extends SbFormElement {
 	value: string
 }
 
+/** Dispatches `close` when the user closes it, but not on close() */
 declare class SbDialogElement extends HTMLElement {
 	open: boolean
 	show(): void
@@ -37,7 +41,7 @@ declare class SbDialogElement extends HTMLElement {
 }
 
 declare class SbNavItemElement extends HTMLElement {
-	href: string | null
+	to: string | null
 	selected: boolean
 }
 
@@ -51,7 +55,7 @@ export class Button extends SbFormElement {
 	fullWidth: boolean
 	loading: boolean
 	value: string
-	href: string | null
+	to: string | null
 	target: string | null
 	rel: string | null
 }
@@ -62,12 +66,16 @@ export class Card extends HTMLElement {
 
 export class Checkbox extends SbCheckableElement {}
 
+/**
+ * Dispatches `delete` when the user clicks on the delete button.
+ * Only the filter can be checked, and dispatches `input` and `change`
+ */
 export class Chip extends SbCheckableElement {
 	type: 'default' | 'filter' | 'link'
 	icon: IconName
 	deletable: boolean
 	deleteLabel: string
-	href: string | null
+	to: string | null
 	target: string | null
 	rel: string | null
 }
@@ -110,6 +118,7 @@ export class Link extends HTMLElement {
 
 export class Modal extends SbDialogElement {}
 
+/** Dispatches `change` when the user changes the page */
 export class Pagination extends HTMLElement {
 	current: number
 	total: number
@@ -121,8 +130,8 @@ export class Pagination extends HTMLElement {
 }
 
 export class Progress extends HTMLElement {
-	type: 'linear' | 'circular'
-	variant: 'primary' | 'success' | 'warning' | 'error'
+	variant: 'linear' | 'circular'
+	tone: Exclude<Tone, 'neutral'>
 	/** From 0 to 100; null means indeterminate */
 	value: number | null
 	showLabel: boolean
@@ -131,6 +140,10 @@ export class Progress extends HTMLElement {
 
 export class RadioButton extends SbCheckableElement {}
 
+/**
+ * Dispatches `input` and `change`, and also `search` on Enter.
+ * Cancelling `search` keeps the form from being submitted
+ */
 export class SearchBar extends SbFormElement {
 	value: string
 	required: boolean
@@ -139,6 +152,7 @@ export class SearchBar extends SbFormElement {
 	fullWidth: boolean
 }
 
+/** Dispatches `input` and `change` when the user picks another option */
 export class SelectField extends SbFormElement {
 	value: string
 	/** Set to null to go back to the <option> children */
@@ -169,6 +183,7 @@ export class Text extends HTMLElement {
 	size: Size | null
 }
 
+/** Dispatches `input` and `change` */
 export class TextField extends SbFormElement {
 	value: string
 	required: boolean
@@ -190,6 +205,7 @@ export class TextField extends SbFormElement {
 	step: string | null
 }
 
+/** Dispatches `show` and `hide` */
 export class Tooltip extends HTMLElement {
 	text: string
 	placement: Placement

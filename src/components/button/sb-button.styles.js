@@ -1,7 +1,7 @@
 import { css } from '../../styles/base.js'
 
 // Each tone only sets the private colors below; the variants decide where they go.
-// The defaults (accent, filled, medium) are in the base rule, so unknown values fall back to them
+// The base rule holds the defaults: accent, filled and medium
 export const buttonStyles = css(`
 	:host {
 		display: inline-flex;

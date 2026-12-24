@@ -9,9 +9,9 @@ const styles = css(`
 		display: block;
 	}
 
-	:host([variant='success']) { --_color: var(--sb-color-positive); }
-	:host([variant='warning']) { --_color: var(--sb-color-warning); }
-	:host([variant='error']) { --_color: var(--sb-color-negative); }
+	:host([tone='positive']) { --_color: var(--sb-color-positive); }
+	:host([tone='warning']) { --_color: var(--sb-color-warning); }
+	:host([tone='negative']) { --_color: var(--sb-color-negative); }
 
 	.linear {
 		align-items: center;
@@ -95,7 +95,13 @@ const styles = css(`
 
 // As in the native <progress>, no value means indeterminate
 export class Progress extends SbElement {
-	static props = { type: 'linear', variant: 'primary', value: null, showLabel: false, fullWidth: false }
+	static props = {
+		variant: ['linear', 'circular'],
+		tone: ['accent', 'positive', 'warning', 'negative'],
+		value: null,
+		showLabel: false,
+		fullWidth: false
+	}
 	static styles = [styles]
 	static template = `
 		<div part="progress">
@@ -120,7 +126,7 @@ export class Progress extends SbElement {
 		const { value } = this
 		const indeterminate = value === null
 
-		root.className = this.type === 'circular' ? 'circular' : 'linear'
+		root.className = this.variant
 		root.classList.toggle('indeterminate', indeterminate)
 		root.style.setProperty('--_value', `${value ?? 50}%`)
 

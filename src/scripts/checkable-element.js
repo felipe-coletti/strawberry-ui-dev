@@ -55,6 +55,7 @@ export class CheckableElement extends FormElement {
 	constructor() {
 		super()
 
+		this._blockDisabledClicks()
 		this._delegateClicks()
 		this._control.addEventListener('change', () => {
 			this._handleCheckedChange()

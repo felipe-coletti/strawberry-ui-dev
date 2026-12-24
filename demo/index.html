@@ -27,7 +27,7 @@
 				<sb-button icon="x" variant="outline" aria-label="Close"></sb-button>
 				<sb-button loading>Loading</sb-button>
 				<sb-button disabled>Disabled</sb-button>
-				<sb-button href="#link" variant="ghost">Link</sb-button>
+				<sb-button to="#link" variant="ghost">Link</sb-button>
 			</div>
 		</section>
 
@@ -75,16 +75,16 @@
 				<sb-chip>Default</sb-chip>
 				<sb-chip id="deletable" deletable>Deletable</sb-chip>
 				<sb-chip type="filter" checked>Filter</sb-chip>
-				<sb-chip type="link" href="#link">Link</sb-chip>
+				<sb-chip type="link" to="#link">Link</sb-chip>
 			</div>
 		</section>
 
 		<section>
 			<sb-heading size="large">Navigation</sb-heading>
 			<sb-tabs>
-				<sb-tab href="#home" selected>Home</sb-tab>
-				<sb-tab href="#work">Work</sb-tab>
-				<sb-tab href="#about">About</sb-tab>
+				<sb-tab to="#home" selected>Home</sb-tab>
+				<sb-tab to="#work">Work</sb-tab>
+				<sb-tab to="#about">About</sb-tab>
 			</sb-tabs>
 			<sb-pagination total="20" current="8"></sb-pagination>
 		</section>
@@ -92,9 +92,9 @@
 		<section>
 			<sb-heading size="large">Feedback</sb-heading>
 			<sb-progress value="60" show-label></sb-progress>
-			<sb-progress variant="success"></sb-progress>
+			<sb-progress tone="positive"></sb-progress>
 			<div class="row">
-				<sb-progress type="circular" value="40" show-label></sb-progress>
+				<sb-progress variant="circular" value="40" show-label></sb-progress>
 				<sb-spinner size="small"></sb-spinner>
 				<sb-spinner></sb-spinner>
 				<sb-spinner size="large"></sb-spinner>
@@ -123,8 +123,8 @@
 
 	<sb-drawer id="drawer" aria-label="Menu">
 		<sb-drawer-list>
-			<sb-drawer-item href="#home" selected>Home</sb-drawer-item>
-			<sb-drawer-item href="#work">Work</sb-drawer-item>
+			<sb-drawer-item to="#home" selected>Home</sb-drawer-item>
+			<sb-drawer-item to="#work">Work</sb-drawer-item>
 		</sb-drawer-list>
 	</sb-drawer>
 </body>

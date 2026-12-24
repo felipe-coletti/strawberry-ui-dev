@@ -7,8 +7,8 @@ export function test(name, callback) {
 }
 
 export function equal(actual, expected) {
-	const [a, b] = [actual, expected].map(value => JSON.stringify(value))
-	if (a !== b) throw new Error(`expected ${b}, got ${a}`)
+	const [received, wanted] = [actual, expected].map(value => JSON.stringify(value))
+	if (received !== wanted) throw new Error(`expected ${wanted}, got ${received}`)
 }
 
 // Runs in order, since the tests share the page. The result is in the list and in the title

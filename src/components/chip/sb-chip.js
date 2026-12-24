@@ -66,11 +66,11 @@ const styles = css(`
 export class Chip extends CheckableElement {
 	static props = {
 		...CheckableElement.props,
-		type: 'default',
+		type: ['default', 'filter', 'link'],
 		icon: '',
 		deletable: false,
 		deleteLabel: 'Remove',
-		href: null,
+		to: null,
 		target: null,
 		rel: null
 	}
@@ -96,15 +96,8 @@ export class Chip extends CheckableElement {
 		this._delete.addEventListener('click', () => this.dispatchEvent(new Event('delete')))
 	}
 
-	_delegateClicks() {
-		// Only the filter has a control to click on
-		this.addEventListener('click', event => {
-			if (this.type !== 'filter' || event.composedPath()[0] !== this) return
-
-			event.stopImmediatePropagation()
-			this._control.click()
-		}, true)
-	}
+	// Only the filter has a control to click on
+	get _clickTarget() { return this.type === 'filter' ? this._control : null }
 
 	_formValue() { return this.type === 'filter' ? super._formValue() : null }
 
@@ -124,7 +117,7 @@ export class Chip extends CheckableElement {
 
 		this._chip = this._changeTag(this._chip, isLink ? 'a' : 'span')
 		this._chip.className = `box chip ${this.type}`
-		setOptionalAttribute(this._chip, 'href', isLink ? this.href : null)
+		setOptionalAttribute(this._chip, 'href', isLink ? this.to : null)
 		setOptionalAttribute(this._chip, 'target', isLink ? this.target : null)
 		setOptionalAttribute(this._chip, 'rel', isLink ? this.rel : null)
 

@@ -32,7 +32,7 @@ export const navItemStyles = css(`
 
 // Base of tab and drawer item: a link in a list, which can be the current one
 export class NavItemElement extends SbElement {
-	static props = { href: null, selected: false }
+	static props = { to: null, selected: false }
 	static delegatesFocus = true
 	static template = '<a part="link"><slot></slot></a>'
 
@@ -40,7 +40,7 @@ export class NavItemElement extends SbElement {
 		const link = this._find('a')
 
 		this._internals.role = 'listitem'
-		setOptionalAttribute(link, 'href', this.href)
+		setOptionalAttribute(link, 'href', this.to)
 		setOptionalAttribute(link, 'aria-current', this.selected ? 'page' : null)
 	}
 }

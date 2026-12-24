@@ -17,6 +17,7 @@ const icons = new Map(Object.entries({
 
 const listeners = new Set()
 
+// Returns the markup of the icon, or of the placeholder when there is none with this name
 export function getIcon(name) {
 	return icons.get(name) ?? icons.get('placeholder')
 }
@@ -27,6 +28,7 @@ export function registerIcons(newIcons) {
 	for (const listener of listeners) listener()
 }
 
+// Calls the listener after each registerIcons. Returns the function that stops it
 export function onIconsChange(listener) {
 	listeners.add(listener)
 	return () => listeners.delete(listener)
