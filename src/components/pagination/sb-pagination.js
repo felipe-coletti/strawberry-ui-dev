@@ -10,6 +10,7 @@ const styles = css(`
 	nav {
 		align-items: center;
 		display: flex;
+		flex-wrap: wrap;
 		gap: var(--sb-space-small);
 	}
 

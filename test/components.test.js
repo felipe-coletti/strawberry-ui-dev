@@ -418,6 +418,11 @@ test('pagination changes page', () => {
 	equal(log.length, 2)
 })
 
+test('pagination fits in narrow screens', () => {
+	render('<div style="width: 272px"><sb-pagination total="20" current="8"></sb-pagination></div>')
+	equal(find('div').scrollWidth, 272)
+})
+
 test('chip dispatches delete, and only the filter toggles', () => {
 	render('<sb-chip deletable>A</sb-chip><sb-chip type="filter">B</sb-chip>')
 	const [deletable, filter] = root.children
