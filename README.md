@@ -75,6 +75,10 @@ Modules run after the page is parsed. To avoid a flash of the light theme, set `
 
 The components read everything from the `--sb-*` custom properties in [`src/styles`](src/styles), so redefining them is how to customize the look. For what they don't cover, the inner elements are exposed through `::part()`. The font is Poppins, which the page has to load; without it, the browser falls back to its sans-serif.
 
+## Accessibility
+
+The [accessibility guide](docs/accessibility.md) has the keys, the roles, the names that each component needs and the known limitations.
+
 ## Design decisions
 
 - **Shadow DOM with shared stylesheets.** The page's CSS doesn't break the components, and theirs doesn't leak. Global CSS doesn't cross the shadow root, so the common reset is in `src/styles/base.js`.

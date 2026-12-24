@@ -66,8 +66,7 @@ export class TextField extends TextInputElement {
 		this._control.required = this.required
 		this._control.readOnly = this.readonly
 
-		// Without a label, the field leaves the input's aria-label alone
-		if (!this.label) setOptionalAttribute(this._control, 'aria-label', this.getAttribute('aria-label'))
+		this._forwardAria(this._control, { label: this.label, description: this.error ? this.errorMessage : this.helperText })
 
 		field.label = this.label
 		field.required = this.required

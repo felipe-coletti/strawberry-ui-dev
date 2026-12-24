@@ -109,7 +109,7 @@ export class Chip extends CheckableElement {
 		this._control.hidden = !isFilter
 		this._control.disabled = !isFilter || this._isDisabled
 		this._control.required = isFilter && this.required
-		setOptionalAttribute(this._control, 'aria-label', this.getAttribute('aria-label'))
+		this._forwardAria(this._control)
 
 		// A <label> around the delete button would click on it
 		this._wrapper = this._changeTag(this._wrapper, isFilter ? 'label' : 'span')
@@ -120,6 +120,8 @@ export class Chip extends CheckableElement {
 		setOptionalAttribute(this._chip, 'href', isLink ? this.to : null)
 		setOptionalAttribute(this._chip, 'target', isLink ? this.target : null)
 		setOptionalAttribute(this._chip, 'rel', isLink ? this.rel : null)
+
+		if (isLink) this._forwardAria(this._chip)
 
 		const text = this._find('.text')
 		text.textContent = this.label

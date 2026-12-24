@@ -208,10 +208,10 @@ export class SelectField extends FormElement {
 		this._control.disabled = this._isDisabled
 		setOptionalAttribute(this._control, 'aria-required', this.required ? 'true' : null)
 
-		// The text of the button is its value, never its name. With a label, the field writes the name
-		const name = this.getAttribute('aria-label') || this.placeholder
-		if (!this.label) setOptionalAttribute(this._control, 'aria-label', name)
-		setOptionalAttribute(this._list, 'aria-label', this.label || name)
+		// The text of the button is its value, never its name
+		const name = this.label || this.getAttribute('aria-label') || this.placeholder
+		this._forwardAria(this._control, { label: name, description: this.error ? this.errorMessage : this.helperText })
+		setOptionalAttribute(this._list, 'aria-label', name)
 
 		field.label = this.label
 		field.required = this.required

@@ -1,4 +1,5 @@
 import { css } from '../../styles/base.js'
+import { describe } from '../../scripts/describe.js'
 import { SbElement, define } from '../../scripts/element.js'
 
 const styles = css(`
@@ -60,7 +61,6 @@ export class Field extends SbElement {
 	constructor() {
 		super()
 
-		this._applied = new Map()
 		this._slot = this._find('slot')
 		this._slot.addEventListener('slotchange', () => this._update())
 		this._find('.label').addEventListener('click', () => this._field?.focus())
@@ -90,25 +90,13 @@ export class Field extends SbElement {
 		const decorated = !label.hidden || !helper.hidden || !error.hidden
 		this._find('.container').classList.toggle('decorated', decorated)
 
-		this._describe('aria-label', this.label)
-		this._describe('aria-description', this.error ? this.errorMessage : this.helperText)
-		this._describe('aria-invalid', this.error ? 'true' : '')
-	}
+		if (!this._field) return
 
-	// Never overwrites an attribute that the page wrote itself
-	_describe(name, value) {
-		const field = this._field
-		if (!field || field.getAttribute(name) === value) return
-
-		if (field.hasAttribute(name) && this._applied.get(name) !== field) return
-
-		if (value) {
-			field.setAttribute(name, value)
-			this._applied.set(name, field)
-		} else {
-			field.removeAttribute(name)
-			this._applied.delete(name)
-		}
+		describe(this._field, {
+			'aria-label': this.label,
+			'aria-description': this.error ? this.errorMessage : this.helperText,
+			'aria-invalid': this.error ? 'true' : ''
+		})
 	}
 }
 

@@ -1,4 +1,5 @@
 import { css } from '../../styles/base.js'
+import { describe } from '../../scripts/describe.js'
 import { SbElement, define } from '../../scripts/element.js'
 
 const styles = css(`
@@ -57,18 +58,21 @@ const styles = css(`
 	}
 `)
 
+// The text also goes to the first element inside, as its description: linking them by id
+// would not cross the shadow root
 export class Tooltip extends SbElement {
 	static props = { text: '', placement: ['bottom', 'top', 'right', 'left'] }
 	static styles = [styles]
 	static template = `
 		<slot></slot>
-		<div class="tooltip" part="tooltip" role="tooltip" aria-live="assertive" aria-hidden="true"></div>
+		<div class="tooltip" part="tooltip" role="tooltip"></div>
 	`
 
 	constructor() {
 		super()
 
 		this._visible = false
+		this._find('slot').addEventListener('slotchange', () => this._update())
 
 		this.addEventListener('mouseenter', () => this._toggle(true))
 		this.addEventListener('mouseleave', () => this._toggle(false))
@@ -92,8 +96,10 @@ export class Tooltip extends SbElement {
 
 		tooltip.className = `tooltip ${this.placement}`
 		tooltip.classList.toggle('visible', this._visible)
-		tooltip.setAttribute('aria-hidden', String(!this._visible))
 		tooltip.textContent = this.text
+
+		const [described] = this._find('slot').assignedElements({ flatten: true })
+		if (described) describe(described, { 'aria-description': this.text })
 	}
 }
 

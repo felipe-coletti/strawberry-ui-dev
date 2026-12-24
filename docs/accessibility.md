@@ -1,0 +1,168 @@
+# Accessibility
+
+What the components do for keyboards and assistive technologies, what the page still has to do, and what is missing. The reference is [WCAG 2.2](https://www.w3.org/TR/WCAG22/), level AA.
+
+## How it works
+
+- **Native elements first.** Most components have a real `<button>`, `<input>`, `<a>` or `<dialog>` inside, so roles, states and keys come from the browser.
+- **Names and descriptions are copied.** Ids don't cross the shadow root, so `aria-labelledby` and `aria-describedby` pointing from or to the inside of a component don't work. Put `aria-label` and `aria-description` on the component: those with a control or a link inside pass them on to it.
+- **The focus is visible.** Every control shows an outline in the accent color when it is focused by keyboard. `focus()` on a component focuses its control.
+- **`tone` is only color.** It says nothing to someone who can't see it, so the text also has to say what it indicates.
+
+## Components
+
+### Actions and links
+
+`sb-button`, `sb-link`
+
+| Keys | Action |
+| --- | --- |
+| Tab | moves to it |
+| Enter | activates it |
+| Space | activates it, except for links |
+
+- With `to`, `sb-button` is announced as a link; without it, as a button.
+- A button with only an icon needs a name:
+
+```html
+<sb-button icon="x" aria-label="Close"></sb-button>
+```
+
+- While loading, the button is disabled and announced by `loading-label`, "Loading" by default.
+
+### Text fields
+
+`sb-text-field`, `sb-search-bar`, `sb-field`
+
+- `label` names the control, and clicking on it moves the focus there. `helper-text` or, with `error`, `error-message` is its description.
+- `error` sets `aria-invalid`, and the message is an `alert`, so it is announced when it appears.
+- A placeholder disappears when typing starts, so it doesn't replace the label. The search bar uses it as the name only when there is no `aria-label`.
+- The clear button of the search bar is named by `clear-label`, "Clear" by default.
+- `sb-field` does the same for any control put inside it, without overwriting the `aria-*` attributes that the control already has:
+
+```html
+<sb-field label="Notes" helper-text="Up to 200 characters">
+	<textarea maxlength="200"></textarea>
+</sb-field>
+```
+
+### Select field
+
+`sb-select-field`
+
+A button with the `combobox` role that opens a `listbox`. The focus stays on the button, and `aria-activedescendant` tells which option is current.
+
+| Keys | Action |
+| --- | --- |
+| Enter, Space, Arrow Down, Arrow Up | opens the list |
+| Arrow Down, Arrow Up, Home, End | moves between the options |
+| Enter, Space | picks the option |
+| Escape, Tab | closes the list without picking |
+
+Give it a `label` or an `aria-label`: the placeholder is used as the name only without them.
+
+### Checkboxes, switches and radio buttons
+
+`sb-checkbox`, `sb-switch`, `sb-radio-button`
+
+| Keys | Action |
+| --- | --- |
+| Space | toggles or selects it |
+| Arrows | in radio buttons, select the next or the previous one of the group |
+
+- `label`, or the content, is the name. The switch has the `switch` role.
+- Radio buttons with the same `name` are a single stop for Tab, as native ones are. Name the group with a `<fieldset>`:
+
+```html
+<fieldset>
+	<legend>Size</legend>
+	<sb-radio-button name="size" value="small" label="Small" checked></sb-radio-button>
+	<sb-radio-button name="size" value="large" label="Large"></sb-radio-button>
+</fieldset>
+```
+
+### Chips
+
+`sb-chip`
+
+- With the `filter` type it is a checkbox, with `link` it is a link, and by default it is only text.
+- The delete button is named by `delete-label`, "Remove" by default. With several chips, say which one it removes:
+
+```html
+<sb-chip deletable delete-label="Remove Strawberry">Strawberry</sb-chip>
+```
+
+- After deleting the chip, the page has to move the focus somewhere, such as to the next chip.
+
+### Modal and drawer
+
+`sb-modal`, `sb-drawer`
+
+A native modal `<dialog>`: the focus stays inside, the rest of the page is inert, Escape closes it, and the focus then goes back to where it was.
+
+- They have no visible title of their own, so they need a name:
+
+```html
+<sb-modal aria-label="Delete account">...</sb-modal>
+```
+
+- Put a close button inside, because Escape and the backdrop don't exist for everyone.
+
+### Navigation
+
+`sb-tabs`, `sb-tab`, `sb-drawer-list`, `sb-drawer-item`, `sb-pagination`
+
+- Tabs and drawer items are lists of links, not the `tablist` pattern: Tab moves between them, and the `selected` one has `aria-current="page"`. Wrap them in a named `<nav>`:
+
+```html
+<nav aria-label="Main">
+	<sb-tabs>
+		<sb-tab to="/" selected>Home</sb-tab>
+		<sb-tab to="/work">Work</sb-tab>
+	</sb-tabs>
+</nav>
+```
+
+- The pagination is already a `<nav>`, named "Pagination" unless it has an `aria-label`. The current page has `aria-current="page"`, the arrows are named by `previous-label` and `next-label`, and the focus is kept when the page changes.
+
+### Tooltip
+
+`sb-tooltip`
+
+It shows on hover and on focus, and Escape hides it while the focus is inside. Its text becomes the description of the first element inside, which has to be focusable for the keyboard to reach it. A description isn't a name, so a button with only an icon still needs its `aria-label`:
+
+```html
+<sb-tooltip text="It can't be undone">
+	<sb-button icon="x" aria-label="Delete"></sb-button>
+</sb-tooltip>
+```
+
+### Progress
+
+`sb-progress`, `sb-spinner`
+
+Both have the `progressbar` role, and the progress has its value too. Say what is in progress with `aria-label`; the spinner is "Loading" by default:
+
+```html
+<sb-progress value="60" aria-label="Upload"></sb-progress>
+```
+
+### Content
+
+`sb-heading`, `sb-text`, `sb-icon`, `sb-card`, `sb-divider`
+
+- In the heading, `as` is the level and `size` is only the look. Choose the level by the structure of the page.
+- Icons are hidden from screen readers. With `aria-label`, they are announced as images.
+- The divider is a `separator`. The card has no role.
+
+## Contrast
+
+In both themes, texts and the tones reach 4.5 to 1 against the surface of the page, and so does the text over a filled button. A test checks it.
+
+## Known limitations
+
+- No screen reader was used to test the components, and the tests simulate the keyboard and the mouse.
+- In the light theme, the `accent` and `negative` tones fall below 4.5 to 1 over the background that outline and ghost buttons get on hover.
+- The borders of the fields and the background of a switch that is off are below the 3 to 1 asked for the parts that identify a control.
+- The tooltip can't be hovered itself, and Escape doesn't hide it when only the mouse opened it.
+- The animations don't follow `prefers-reduced-motion`.

@@ -40,6 +40,7 @@ export class NavItemElement extends SbElement {
 		const link = this._find('a')
 
 		this._internals.role = 'listitem'
+		this._forwardAria(link)
 		setOptionalAttribute(link, 'href', this.to)
 		setOptionalAttribute(link, 'aria-current', this.selected ? 'page' : null)
 	}

@@ -221,6 +221,22 @@ test('the field names and describes its control', async () => {
 	equal(attributes(), ['Notes', null, null])
 })
 
+test('the control follows the label and the messages of its component', () => {
+	render('<sb-text-field aria-label="First"></sb-text-field><sb-select-field placeholder="Pick"></sb-select-field>')
+	const field = find('sb-text-field')
+	const input = inner(field, 'input')
+	const attributes = () => ['aria-label', 'aria-description', 'aria-invalid'].map(name => input.getAttribute(name))
+	equal(attributes(), ['First', null, null])
+	Object.assign(field, { label: 'Second', helperText: 'Help', errorMessage: 'Bad' })
+	equal(attributes(), ['Second', 'Help', null])
+	field.error = true
+	equal(attributes(), ['Second', 'Bad', 'true'])
+	Object.assign(field, { label: '', helperText: '', error: false })
+	equal(attributes(), ['First', null, null])
+	find('sb-select-field').label = 'Fruit'
+	equal(inner('sb-select-field', 'button').getAttribute('aria-label'), 'Fruit')
+})
+
 test('search bar searches, and clears', () => {
 	render('<sb-search-bar value="berry"></sb-search-bar>')
 	const log = record(find('sb-search-bar'), 'search', 'input', 'change')
@@ -305,6 +321,20 @@ test('tooltip shows on hover and on focus, and Escape hides it', () => {
 	equal(log, ['show', 'hide', 'show', 'hide'])
 })
 
+test('tooltip describes its element, but never over what the page wrote', async () => {
+	render(`
+		<sb-tooltip text="Tip"><sb-button>A</sb-button></sb-tooltip>
+		<sb-tooltip text="Tip"><button aria-description="Own">B</button></sb-tooltip>
+	`)
+	const [tooltip, other] = root.children
+	await next(inner(other, 'slot'), 'slotchange')
+	const description = () => inner('sb-button', '.button').getAttribute('aria-description')
+	equal(description(), 'Tip')
+	tooltip.text = 'New'
+	equal(description(), 'New')
+	equal(find('button').getAttribute('aria-description'), 'Own')
+})
+
 test('progress without a value is indeterminate', () => {
 	render('<sb-progress show-label></sb-progress>')
 	const indeterminate = () => inner('sb-progress', '.linear').classList.contains('indeterminate')
@@ -317,6 +347,47 @@ test('icons can be registered after they are on the page', () => {
 	render('<sb-icon name="leaf"></sb-icon>')
 	library.registerIcons({ leaf: '<svg id="leaf"></svg>' })
 	equal(inner('sb-icon', '#leaf') !== null, true)
+})
+
+// WCAG 2.2, 1.4.3: 4.5 to 1 for text
+test('text has enough contrast in both themes', () => {
+	const luminance = color => {
+		const [red, green, blue] = color.match(/[\d.]+/g).slice(0, 3)
+			.map(channel => channel / 255)
+			.map(channel => channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4)
+		return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+	}
+	const contrast = (first, second) => {
+		const [darker, lighter] = [luminance(first), luminance(second)].sort((a, b) => a - b)
+		return (lighter + 0.05) / (darker + 0.05)
+	}
+	const tones = ['accent', 'positive', 'warning', 'negative']
+	const pairs = [
+		...tones.flatMap(tone => [[tone, 'surface-default'], [`${tone}-hover`, 'surface-default']]),
+		...['default', 'muted', 'placeholder'].map(text => [`text-${text}`, 'surface-default']),
+		['text-default', 'surface-muted'],
+		['text-inverse', 'accent']
+	]
+
+	const low = ['light', 'dark'].flatMap(theme => {
+		render(`<div data-theme="${theme}"></div>`)
+		const resolve = name => {
+			root.firstChild.style.color = `var(--sb-color-${name})`
+			return getComputedStyle(root.firstChild).color
+		}
+		return pairs
+			.filter(([text, surface]) => contrast(resolve(text), resolve(surface)) < 4.5)
+			.map(([text, surface]) => `${theme}: ${text} on ${surface}`)
+	})
+
+	equal(low, [])
+})
+
+test('the accessibility guide covers every component', async () => {
+	const guide = await (await fetch('../docs/accessibility.md')).text()
+	const types = await (await fetch('../src/index.d.ts')).text()
+	const tags = types.match(/'sb-[\w-]+'/g).map(tag => tag.slice(1, -1))
+	equal(tags.filter(tag => !guide.includes(`\`${tag}\``)), [])
 })
 
 test('the theme is applied, announced and restored', () => {

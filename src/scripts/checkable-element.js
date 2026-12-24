@@ -1,5 +1,4 @@
 import { css } from '../styles/base.js'
-import { setOptionalAttribute } from './element.js'
 import { FormElement } from './form-element.js'
 
 export const checkableStyles = css(`
@@ -92,7 +91,7 @@ export class CheckableElement extends FormElement {
 	_update() {
 		this._control.disabled = this._isDisabled
 		this._control.required = this.required
-		setOptionalAttribute(this._control, 'aria-label', this.getAttribute('aria-label'))
+		this._forwardAria(this._control)
 		this._find('.label').classList.toggle('disabled', this._isDisabled)
 		this._find('.text').textContent = this.label
 		this._syncForm()
