@@ -71,7 +71,7 @@ const styles = css(`
 `)
 
 export class SearchBar extends TextInputElement {
-	static props = { ...FormElement.props, placeholder: 'Pesquisar', clearLabel: 'Clear', fullWidth: false }
+	static props = { ...FormElement.props, placeholder: 'Search', clearLabel: 'Clear', fullWidth: false }
 	static styles = [styles]
 	static template = `
 		<div class="bar" part="bar">
