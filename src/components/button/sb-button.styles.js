@@ -16,6 +16,7 @@ export const buttonStyles = css(`
 		--_fill-hover: var(--sb-color-accent-hover);
 		--_on-fill: var(--sb-color-surface-default);
 		--_ink: var(--sb-color-accent);
+		--_ink-hover: var(--_fill-hover);
 		--_line: var(--sb-color-accent);
 		--_soft: var(--sb-color-accent-soft);
 
@@ -42,6 +43,7 @@ export const buttonStyles = css(`
 		--_fill-hover: var(--sb-color-surface-hover);
 		--_on-fill: var(--sb-color-text-default);
 		--_ink: var(--sb-color-text-default);
+		--_ink-hover: var(--_ink);
 		--_line: var(--sb-color-border);
 		--_soft: var(--sb-color-surface-soft);
 	}
@@ -92,6 +94,7 @@ export const buttonStyles = css(`
 
 	:is(.outline, .ghost):hover:not(:disabled) {
 		background-color: var(--_soft);
+		color: var(--_ink-hover);
 	}
 
 	:is(.outline, .ghost):disabled {

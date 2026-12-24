@@ -15,7 +15,7 @@ const styles = css(`
 
 	input {
 		background-color: transparent;
-		border: var(--sb-border-width-thin) solid var(--sb-color-border);
+		border: var(--sb-border-width-thin) solid var(--sb-color-control);
 		border-radius: var(--sb-radius-full);
 		color: var(--sb-color-text-default);
 		display: flex;
@@ -23,6 +23,11 @@ const styles = css(`
 		outline-color: var(--sb-color-accent);
 		padding-block: var(--sb-space-medium);
 		padding-inline: var(--sb-space-xlarge);
+	}
+
+	input::placeholder {
+		color: var(--sb-color-text-placeholder);
+		opacity: 1;
 	}
 
 	:host([error]) input {

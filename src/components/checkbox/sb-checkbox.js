@@ -5,7 +5,7 @@ import { CheckableElement, checkableStyles, hiddenInputStyles } from '../../scri
 const styles = css(`
 	.box {
 		background-color: transparent;
-		border: var(--sb-border-width-thin) solid var(--sb-color-border);
+		border: var(--sb-border-width-thin) solid var(--sb-color-control);
 		border-radius: var(--sb-radius-small);
 		display: flex;
 		flex-shrink: 0;

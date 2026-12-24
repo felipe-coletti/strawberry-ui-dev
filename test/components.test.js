@@ -310,15 +310,40 @@ test('the invisible input does not take the hover away from the filter chip', ()
 	equal(root.firstChild.shadowRoot.elementFromPoint(x + 4, y + height / 2).localName, 'span')
 })
 
-test('tooltip shows on hover and on focus, and Escape hides it', () => {
+test('tooltip stays while hovered or focused, and Escape hides it from anywhere', () => {
 	render('<sb-tooltip text="Tip"><button>A</button></sb-tooltip>')
 	const tooltip = root.firstChild
 	const log = record(tooltip, 'show', 'hide')
 	tooltip.dispatchEvent(new MouseEvent('mouseenter'))
-	tooltip.dispatchEvent(new MouseEvent('mouseleave'))
 	find('button').dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
-	press(find('button'), 'Escape')
+	tooltip.dispatchEvent(new MouseEvent('mouseleave'))
+	equal(log, ['show'])
+	find('button').dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
+	equal(log, ['show', 'hide'])
+	tooltip.dispatchEvent(new MouseEvent('mouseenter'))
+	press(document.body, 'Escape')
 	equal(log, ['show', 'hide', 'show', 'hide'])
+	tooltip.dispatchEvent(new MouseEvent('mouseenter'))
+	tooltip.remove()
+	equal(log.length, 6)
+})
+
+test('the pointer can go from the element to its tooltip without leaving it', () => {
+	for (const placement of ['top', 'right', 'bottom', 'left']) {
+		render(`<div style="padding: 80px"><sb-tooltip text="Tip" placement="${placement}"><button>A</button></sb-tooltip></div>`)
+		const tooltip = find('sb-tooltip')
+		tooltip.dispatchEvent(new MouseEvent('mouseenter'))
+		const [start, end] = [tooltip, inner(tooltip, '.tooltip')].map(element => {
+			const { x, y, width, height } = element.getBoundingClientRect()
+			return { x: x + width / 2, y: y + height / 2 }
+		})
+		const steps = Array.from({ length: 21 }, (_, step) => step / 20)
+		const outside = steps.filter(step => {
+			const hit = document.elementFromPoint(start.x + (end.x - start.x) * step, start.y + (end.y - start.y) * step)
+			return !tooltip.contains(hit)
+		})
+		equal([placement, outside], [placement, []])
+	}
 })
 
 test('tooltip describes its element, but never over what the page wrote', async () => {
@@ -349,24 +374,40 @@ test('icons can be registered after they are on the page', () => {
 	equal(inner('sb-icon', '#leaf') !== null, true)
 })
 
-// WCAG 2.2, 1.4.3: 4.5 to 1 for text
-test('text has enough contrast in both themes', () => {
+// WCAG 2.2, 1.4.3 and 1.4.11: 4.5 to 1 for text, and 3 to 1 for what identifies a control
+test('texts and controls have enough contrast in both themes', () => {
+	const channels = color => {
+		const [red, green, blue, alpha = 1] = color.match(/[\d.]+/g).map(Number)
+		return { rgb: [red, green, blue], alpha }
+	}
+	const over = (color, surface) => {
+		const { rgb, alpha } = channels(color)
+		return `rgb(${rgb.map((channel, index) => channel * alpha + channels(surface).rgb[index] * (1 - alpha))})`
+	}
 	const luminance = color => {
-		const [red, green, blue] = color.match(/[\d.]+/g).slice(0, 3)
+		const [red, green, blue] = channels(color).rgb
 			.map(channel => channel / 255)
 			.map(channel => channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4)
 		return 0.2126 * red + 0.7152 * green + 0.0722 * blue
 	}
 	const contrast = (first, second) => {
-		const [darker, lighter] = [luminance(first), luminance(second)].sort((a, b) => a - b)
+		const [darker, lighter] = [luminance(first), luminance(second)].sort((lower, higher) => lower - higher)
 		return (lighter + 0.05) / (darker + 0.05)
 	}
 	const tones = ['accent', 'positive', 'warning', 'negative']
 	const pairs = [
-		...tones.flatMap(tone => [[tone, 'surface-default'], [`${tone}-hover`, 'surface-default']]),
+		...tones.flatMap(tone => [
+			[tone, 'surface-default'],
+			[`${tone}-hover`, 'surface-default'],
+			[`${tone}-hover`, `${tone}-soft`]
+		]),
 		...['default', 'muted', 'placeholder'].map(text => [`text-${text}`, 'surface-default']),
+		...['text-default', 'text-muted', 'accent-hover'].map(text => [text, 'surface-soft']),
 		['text-default', 'surface-muted'],
-		['text-inverse', 'accent']
+		['text-default', 'surface-hover'],
+		['text-inverse', 'accent'],
+		['text-inverse', 'accent-hover'],
+		['control', 'surface-default', 3]
 	]
 
 	const low = ['light', 'dark'].flatMap(theme => {
@@ -376,8 +417,10 @@ test('text has enough contrast in both themes', () => {
 			return getComputedStyle(root.firstChild).color
 		}
 		return pairs
-			.filter(([text, surface]) => contrast(resolve(text), resolve(surface)) < 4.5)
-			.map(([text, surface]) => `${theme}: ${text} on ${surface}`)
+			.filter(([front, back, minimum = 4.5]) => {
+				return contrast(resolve(front), over(resolve(back), resolve('surface-default'))) < minimum
+			})
+			.map(([front, back]) => `${theme}: ${front} on ${back}`)
 	})
 
 	equal(low, [])

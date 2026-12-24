@@ -30,7 +30,19 @@ const styles = css(`
 
 	.tooltip.visible {
 		opacity: 1;
+		pointer-events: auto;
 		visibility: visible;
+	}
+
+	/* Fills the gap up to the element, so that the pointer can cross it */
+	.tooltip::before {
+		content: '';
+		inset: calc(-1 * var(--sb-space-small)) 0;
+		position: absolute;
+	}
+
+	.tooltip:is(.left, .right)::before {
+		inset: 0 calc(-1 * var(--sb-space-small));
 	}
 
 	.tooltip.top {
@@ -72,21 +84,47 @@ export class Tooltip extends SbElement {
 		super()
 
 		this._visible = false
+		this._hovered = false
+		this._focused = false
+		this._handleKeyDown = event => this._dismiss(event)
+
 		this._find('slot').addEventListener('slotchange', () => this._update())
 
-		this.addEventListener('mouseenter', () => this._toggle(true))
-		this.addEventListener('mouseleave', () => this._toggle(false))
-		this.addEventListener('focusin', () => this._toggle(true))
-		this.addEventListener('focusout', () => this._toggle(false))
-		this.addEventListener('keydown', event => {
-			if (event.key === 'Escape') this._toggle(false)
-		})
+		this.addEventListener('mouseenter', () => this._handleReach({ hovered: true }))
+		this.addEventListener('mouseleave', () => this._handleReach({ hovered: false }))
+		this.addEventListener('focusin', () => this._handleReach({ focused: true }))
+		this.addEventListener('focusout', () => this._handleReach({ focused: false }))
+	}
+
+	disconnectedCallback() {
+		this._handleReach({ hovered: false, focused: false })
+	}
+
+	// Stays while either the pointer or the focus is here
+	_handleReach({ hovered = this._hovered, focused = this._focused }) {
+		this._hovered = hovered
+		this._focused = focused
+		this._toggle(hovered || focused)
+	}
+
+	// Hides it without moving the pointer or the focus, until one of them comes back.
+	// Preventing the default keeps the same Escape from also closing a modal around it
+	_dismiss(event) {
+		if (event.key !== 'Escape') return
+
+		event.preventDefault()
+		this._handleReach({ hovered: false, focused: false })
 	}
 
 	_toggle(visible) {
 		if (visible === this._visible) return
 
 		this._visible = visible
+
+		// On the document, because with the pointer the focus can be anywhere
+		if (visible) document.addEventListener('keydown', this._handleKeyDown, true)
+		else document.removeEventListener('keydown', this._handleKeyDown, true)
+
 		this._update()
 		this.dispatchEvent(new Event(visible ? 'show' : 'hide'))
 	}

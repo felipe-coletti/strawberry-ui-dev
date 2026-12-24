@@ -32,7 +32,7 @@ export const selectFieldStyles = css(`
 	button {
 		align-items: center;
 		background-color: transparent;
-		border: var(--sb-border-width-thin) solid var(--sb-color-border);
+		border: var(--sb-border-width-thin) solid var(--sb-color-control);
 		border-radius: var(--sb-radius-full);
 		cursor: pointer;
 		display: flex;
@@ -91,7 +91,15 @@ export const selectFieldStyles = css(`
 		background-color: var(--sb-color-surface-soft);
 	}
 
+	.option.placeholder:is(:hover, .focused) {
+		color: var(--sb-color-text-muted);
+	}
+
 	.option[aria-selected='true']:not(.placeholder) {
 		color: var(--sb-color-accent);
+	}
+
+	.option[aria-selected='true']:not(.placeholder):is(:hover, .focused) {
+		color: var(--sb-color-accent-hover);
 	}
 `)

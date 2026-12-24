@@ -5,7 +5,7 @@ import { CheckableElement, checkableStyles, hiddenInputStyles } from '../../scri
 const styles = css(`
 	.box {
 		aspect-ratio: 2 / 1;
-		background-color: var(--sb-color-surface-muted);
+		background-color: var(--sb-color-control);
 		border-radius: var(--sb-radius-full);
 		display: flex;
 		flex-shrink: 0;
@@ -34,6 +34,10 @@ const styles = css(`
 	input:checked + .box::after {
 		left: unset;
 		right: 5%;
+	}
+
+	input:disabled + .box {
+		background-color: var(--sb-color-surface-muted);
 	}
 
 	input:disabled + .box::after,

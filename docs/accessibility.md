@@ -129,7 +129,7 @@ A native modal `<dialog>`: the focus stays inside, the rest of the page is inert
 
 `sb-tooltip`
 
-It shows on hover and on focus, and Escape hides it while the focus is inside. Its text becomes the description of the first element inside, which has to be focusable for the keyboard to reach it. A description isn't a name, so a button with only an icon still needs its `aria-label`:
+It shows while the pointer or the focus is on the element or on the tooltip itself, and Escape hides it. Its text becomes the description of the first element inside, which has to be focusable for the keyboard to reach it. A description isn't a name, so a button with only an icon still needs its `aria-label`:
 
 ```html
 <sb-tooltip text="It can't be undone">
@@ -157,12 +157,24 @@ Both have the `progressbar` role, and the progress has its value too. Say what i
 
 ## Contrast
 
-In both themes, texts and the tones reach 4.5 to 1 against the surface of the page, and so does the text over a filled button. A test checks it.
+In both themes, texts and tones reach 4.5 to 1 against what is behind them, including on hover. The outline of the fields and the background of a switch that is off, both in `--sb-color-control`, reach 3 to 1. A test checks these pairs. Disabled components are left out, as in WCAG.
+
+## Motion
+
+With `prefers-reduced-motion`, the transitions are removed, and the spinner and the indeterminate progress pulse instead of moving.
+
+## Testing with a screen reader
+
+The tests don't replace it. With NVDA, VoiceOver or Orca on, and without looking at the screen, go through the [`demo`](../demo):
+
+1. Move with Tab through the whole page. Each control has to be announced with its name, its role and its state.
+2. In the form, open the select, change the option and close it with Escape. Each option has to be announced while the arrows move.
+3. Go to the email field. Its error has to be announced with it.
+4. Change the radio button with the arrows, and toggle the checkbox and the switch. The new state has to be announced.
+5. Go to the button with the tooltip. "Juicy!" has to be announced after its name.
+6. Open the modal and the drawer. Their names have to be announced, the reading can't leave them, and Escape has to go back to the button that opened them.
 
 ## Known limitations
 
-- No screen reader was used to test the components, and the tests simulate the keyboard and the mouse.
-- In the light theme, the `accent` and `negative` tones fall below 4.5 to 1 over the background that outline and ghost buttons get on hover.
-- The borders of the fields and the background of a switch that is off are below the 3 to 1 asked for the parts that identify a control.
-- The tooltip can't be hovered itself, and Escape doesn't hide it when only the mouse opened it.
-- The animations don't follow `prefers-reduced-motion`.
+- No screen reader was used to test the components yet, and the tests simulate the keyboard and the mouse.
+- The outlines of the card, the chip, the divider and the neutral button are below 3 to 1. They are decorative: the text inside is what identifies them.
