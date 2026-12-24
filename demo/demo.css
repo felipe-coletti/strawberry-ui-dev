@@ -15,6 +15,11 @@ main {
 	gap: 48px;
 }
 
+/* The minimum of 0 lets the content wrap, instead of making the page wider than the screen */
+main, section, form {
+	grid-template-columns: minmax(0, 1fr);
+}
+
 section, form, #buttons, .content {
 	display: grid;
 	gap: var(--sb-space-large);
@@ -30,4 +35,8 @@ section, form, #buttons, .content {
 	display: flex;
 	flex-wrap: wrap;
 	gap: var(--sb-space-medium);
+}
+
+output {
+	overflow-wrap: anywhere;
 }
