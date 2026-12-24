@@ -20,10 +20,14 @@ Strawberry UI is a library of web components designed to make developers' lives 
 
 ## Installation
 
-The library is the `src` folder. Copy it to your project, or add the repository as a submodule to follow its versions:
+The library is the `src` folder, and it can get to your project in the way that suits it.
+
+### Without a package manager
+
+Copy the folder, or add the repository as a submodule to follow its versions:
 
 ```sh
-git submodule add https://github.com/strawberry-design-system/strawberry-ui strawberry-ui
+git submodule add https://github.com/strawberry-design-system/strawberry-ui
 ```
 
 Then load it from the page:
@@ -33,7 +37,20 @@ Then load it from the page:
 <script type="module" src="/strawberry-ui/src/index.js"></script>
 ```
 
-The library doesn't depend on npm, but it can be a package: `package.json` lets projects that use a package manager install it from its Git address and import it as `@strawberry-ui/elements`. It isn't published on npm yet, and the `strawberry-ui` package there is not part of this project.
+### With npm
+
+```sh
+npm install @strawberry-ui/elements
+```
+
+Then import it, with a bundler that accepts CSS:
+
+```js
+import '@strawberry-ui/elements/styles.css'
+import '@strawberry-ui/elements'
+```
+
+The package has the same files, under shorter addresses: `@strawberry-ui/elements/components/button/sb-button.js` is `/strawberry-ui/src/components/button/sb-button.js`, and `@strawberry-ui/elements/theme` is `/strawberry-ui/src/scripts/theme.js`. The `strawberry-ui` package, without the scope, is not part of this project.
 
 ## Basic usage
 
@@ -47,7 +64,7 @@ To load only what you use, import the components one by one:
 import '/strawberry-ui/src/components/button/sb-button.js'
 ```
 
-Every component, with its properties and events, is in [`src/index.d.ts`](src/index.d.ts), and [`demo`](demo) shows them working.
+Every component, with its properties and events, is in [`src/index.d.ts`](https://github.com/strawberry-design-system/strawberry-ui/blob/main/src/index.d.ts), and [the demo](https://strawberry-design-system.github.io/strawberry-ui/) shows them working.
 
 - Each property is also an attribute in kebab-case: `fullWidth` is `full-width`. Booleans are true when the attribute is present, whatever its value.
 - As in native inputs, the `value` and `checked` attributes are the initial state, and the properties are the current one.
@@ -73,11 +90,11 @@ restoreTheme()
 
 Modules run after the page is parsed. To avoid a flash of the light theme, set `data-theme` on the server or in an inline script.
 
-The components read everything from the `--sb-*` custom properties in [`src/styles`](src/styles), so redefining them is how to customize the look. For what they don't cover, the inner elements are exposed through `::part()`. The font is Poppins, which the page has to load; without it, the browser falls back to its sans-serif.
+The components read everything from the `--sb-*` custom properties in [`src/styles`](https://github.com/strawberry-design-system/strawberry-ui/tree/main/src/styles), so redefining them is how to customize the look. For what they don't cover, the inner elements are exposed through `::part()`. The font is Poppins, which the page has to load; without it, the browser falls back to its sans-serif.
 
 ## Accessibility
 
-The [accessibility guide](docs/accessibility.md) has the keys, the roles, the names that each component needs and the known limitations.
+The [accessibility guide](https://github.com/strawberry-design-system/strawberry-ui/blob/main/docs/accessibility.md) has the keys, the roles, the names that each component needs and the known limitations.
 
 ## Design decisions
 
@@ -106,4 +123,4 @@ Want to help make Strawberry UI even sweeter? Contributions are more than welcom
 
 ## License
 
-See [LICENSE](LICENSE) for details. The icons come from [Feather](https://feathericons.com), under [its own MIT license](src/licenses/feather.txt).
+See [LICENSE](https://github.com/strawberry-design-system/strawberry-ui/blob/main/LICENSE) for details. The icons come from [Feather](https://feathericons.com), under [its own MIT license](https://github.com/strawberry-design-system/strawberry-ui/blob/main/src/licenses/feather.txt).
