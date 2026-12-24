@@ -1,0 +1,96 @@
+:root {
+	/* Palette: components never use it directly, only through the themes */
+	--sb-palette-brand-light: #ffe1e2;
+	--sb-palette-brand-mid: #e2b3b9;
+	--sb-palette-brand-dark: #cd3737;
+	--sb-palette-brand-low: #b12927;
+	--sb-palette-positive-light: #d4edda;
+	--sb-palette-positive-mid: #71dd8a;
+	--sb-palette-positive-dark: #28a745;
+	--sb-palette-positive-low: #1c6c2a;
+	--sb-palette-negative-light: #f8d7da;
+	--sb-palette-negative-mid: #f28b96;
+	--sb-palette-negative-dark: #dc3545;
+	--sb-palette-negative-low: #a71d2a;
+	--sb-palette-warning-light: #fff3cd;
+	--sb-palette-warning-mid: #ffe066;
+	--sb-palette-warning-dark: #ffc107;
+	--sb-palette-warning-low: #b38600;
+	--sb-palette-information-light: #d1ecf1;
+	--sb-palette-information-mid: #6fd1e0;
+	--sb-palette-information-dark: #17a2b8;
+	--sb-palette-information-low: #0e7a8c;
+	--sb-palette-white: #ffffff;
+	--sb-palette-black: #000000;
+	--sb-palette-gray-50: #f0f0f0;
+	--sb-palette-gray-100: #eaeaea;
+	--sb-palette-gray-200: #d5d5d5;
+	--sb-palette-gray-300: #c1c1c1;
+	--sb-palette-gray-400: #b8b8b8;
+	--sb-palette-gray-500: #757575;
+	--sb-palette-gray-600: #616161;
+	--sb-palette-gray-700: #424242;
+	--sb-palette-gray-800: #333333;
+	--sb-palette-gray-900: #212121;
+	--sb-palette-gray-950: #141414;
+
+	/* Border */
+	--sb-radius-xsmall: 4px;
+	--sb-radius-small: 8px;
+	--sb-radius-medium: 12px;
+	--sb-radius-large: 16px;
+	--sb-radius-xlarge: 20px;
+	--sb-radius-full: 1000px;
+	--sb-border-width-thin: 1px;
+	--sb-border-width-medium: 2px;
+	--sb-border-width-thick: 4px;
+
+	/* Typography */
+	--sb-font-family-base: 'Poppins', sans-serif;
+	--sb-font-family-heading: 'Poppins', sans-serif;
+	--sb-font-size-xsmall: 12px;
+	--sb-font-size-small: 14px;
+	--sb-font-size-medium: 16px;
+	--sb-font-size-large: 20px;
+	--sb-font-size-xlarge: 24px;
+	--sb-font-size-xxlarge: 32px;
+	--sb-font-size-xxxlarge: 40px;
+	--sb-font-weight-light: 200;
+	--sb-font-weight-regular: 400;
+	--sb-font-weight-bold: 600;
+	--sb-font-weight-extrabold: 800;
+	--sb-line-height-small: 1.5;
+	--sb-line-height-medium: 1.75;
+	--sb-line-height-large: 2;
+
+	/* Sizes */
+	--sb-size-xxxsmall: 20px;
+	--sb-size-xxsmall: 24px;
+	--sb-size-xsmall: 32px;
+	--sb-size-small: 48px;
+	--sb-size-medium: 80px;
+	--sb-size-large: 320px;
+	--sb-size-xlarge: 480px;
+	--sb-size-xxlarge: 800px;
+	--sb-size-xxxlarge: 1440px;
+	--sb-size-full: 100%;
+
+	/* Spacing */
+	--sb-space-xsmall: 4px;
+	--sb-space-small: 8px;
+	--sb-space-medium: 12px;
+	--sb-space-large: 16px;
+	--sb-space-xlarge: 20px;
+	--sb-space-xxlarge: 24px;
+
+	/* Shadows */
+	--sb-shadow-small: 0 1px 2px rgba(0, 0, 0, 0.1);
+	--sb-shadow-medium: 0 2px 4px rgba(0, 0, 0, 0.2);
+	--sb-shadow-large: 0 4px 8px rgba(0, 0, 0, 0.3);
+
+	/* Breakpoints: custom properties do not work inside @media, so these are for reading from JavaScript */
+	--sb-breakpoint-mobile: 576px;
+	--sb-breakpoint-tablet: 768px;
+	--sb-breakpoint-desktop: 1024px;
+	--sb-breakpoint-large-desktop: 1200px;
+}

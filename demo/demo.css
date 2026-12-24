@@ -1,0 +1,33 @@
+header, main {
+	margin-inline: auto;
+	max-width: var(--sb-size-xxlarge);
+	padding: var(--sb-space-xxlarge);
+}
+
+header {
+	align-items: center;
+	display: flex;
+	justify-content: space-between;
+}
+
+main {
+	display: grid;
+	gap: 48px;
+}
+
+section, form, #buttons, .content {
+	display: grid;
+	gap: var(--sb-space-large);
+}
+
+.content {
+	justify-items: start;
+	padding: var(--sb-space-xxlarge);
+}
+
+.row {
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--sb-space-medium);
+}
