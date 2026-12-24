@@ -111,4 +111,4 @@ Want to help make Strawberry UI even sweeter? Contributions are more than welcom
 
 ## License
 
-See [LICENSE](LICENSE) for details.
+See [LICENSE](LICENSE) for details. The icons come from [Feather](https://feathericons.com), under [its own MIT license](src/licenses/feather.txt).

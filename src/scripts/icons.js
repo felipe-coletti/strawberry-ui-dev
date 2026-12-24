@@ -4,6 +4,7 @@ const stroke = content => `
 	</svg>
 `
 
+// Paths from Feather, under the license in ../licenses/feather.txt
 const icons = new Map(Object.entries({
 	placeholder: stroke('<circle cx="12" cy="12" r="10"/><path d="M8 8l8 8M8 16l8-8" stroke-linecap="butt"/>'),
 	'arrow-down': stroke('<path d="M12 5v14M19 12l-7 7-7-7"/>'),
