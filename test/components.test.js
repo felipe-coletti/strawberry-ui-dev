@@ -1,0 +1,344 @@
+import { equal, root, run, test } from './runner.js'
+
+// Has to be on the page before the library is loaded
+root.innerHTML = '<sb-button>A</sb-button>'
+const early = root.firstChild
+early.variant = 'ghost'
+
+const library = await import('../src/index.js')
+
+const find = selector => root.querySelector(selector)
+const inner = (host, selector) => (typeof host === 'string' ? find(host) : host).shadowRoot.querySelector(selector)
+const nextTask = () => new Promise(resolve => setTimeout(resolve))
+const next = (target, type) => new Promise(resolve => target.addEventListener(type, resolve, { once: true }))
+
+function render(html) {
+	root.innerHTML = html
+	find('form')?.addEventListener('submit', event => event.preventDefault())
+}
+
+function record(target, ...types) {
+	const log = []
+	for (const type of types) target.addEventListener(type, () => log.push(type))
+	return log
+}
+
+function press(target, ...keys) {
+	for (const key of keys) {
+		target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, composed: true }))
+	}
+}
+
+const formData = () => Object.fromEntries(new FormData(find('form')))
+
+test('keeps properties set before the element is defined', () => {
+	equal(early.getAttribute('variant'), 'ghost')
+})
+
+test('loads where there is no DOM', async () => {
+	const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' })
+	const result = await new Promise(resolve => {
+		worker.onmessage = event => resolve(event.data)
+	})
+	worker.terminate()
+	equal(result, 'function')
+})
+
+test('the types declare every component and property', async () => {
+	const types = await (await fetch('../src/index.d.ts')).text()
+	const members = name => {
+		const [, parent, body] = types.match(new RegExp(`class ${name} extends (\\w+) \\{([^]*?)\\n?\\}\\n`)) ?? []
+		if (!parent) return ''
+		return parent === 'HTMLElement' ? body : members(parent) + body
+	}
+
+	const missing = Object.entries(library)
+		.filter(([, component]) => component.props)
+		.flatMap(([name, component]) => Object.keys(component.props)
+			.filter(prop => !new RegExp(`\\b${prop}\\b`).test(members(name)))
+			.map(prop => `${name}.${prop}`))
+
+	equal(missing, [])
+})
+
+test('the form receives the value of every field', () => {
+	render(`<form>
+		<sb-text-field name="text" value="a"></sb-text-field>
+		<sb-search-bar name="search" value="b"></sb-search-bar>
+		<sb-select-field name="select" value="2"><option value="1">One</option><option value="2">Two</option></sb-select-field>
+		<sb-checkbox name="on" checked></sb-checkbox>
+		<sb-checkbox name="off"></sb-checkbox>
+		<sb-switch name="switch" value="yes" checked></sb-switch>
+		<sb-radio-button name="radio" value="1"></sb-radio-button>
+		<sb-radio-button name="radio" value="2" checked></sb-radio-button>
+		<sb-chip type="filter" name="chip" value="c" checked>C</sb-chip>
+		<sb-chip name="plain" checked>D</sb-chip>
+		<sb-text-field name="disabled" value="x" disabled></sb-text-field>
+		<sb-button name="button" value="z">Send</sb-button>
+	</form>`)
+	equal(formData(), { text: 'a', search: 'b', select: '2', on: 'on', switch: 'yes', radio: '2', chip: 'c' })
+})
+
+test('reset goes back to the attributes', async () => {
+	render(`<form>
+		<sb-text-field name="text" value="a"></sb-text-field>
+		<sb-checkbox name="check" checked></sb-checkbox>
+		<sb-select-field name="select" value="1"><option value="1">One</option></sb-select-field>
+		<sb-button type="reset">Reset</sb-button>
+	</form>`)
+	const initial = formData()
+	find('sb-text-field').value = 'b'
+	find('sb-checkbox').checked = false
+	find('sb-select-field').value = ''
+	equal(formData(), { text: 'b', select: '' })
+	const reset = next(find('form'), 'reset')
+	find('sb-button').click()
+	await reset
+	await nextTask()
+	equal(formData(), initial)
+})
+
+test('the button submits with its value, unless prevented', async () => {
+	render('<form><sb-button name="action" value="save">Save</sb-button></form>')
+	const sent = []
+	find('form').addEventListener('submit', () => sent.push(formData().action))
+	find('sb-button').addEventListener('click', event => event.preventDefault(), { once: true })
+	const submit = next(find('form'), 'submit')
+	find('sb-button').click()
+	find('sb-button').click()
+	await submit
+	await nextTask()
+	equal(sent, ['save'])
+	equal(formData(), {})
+})
+
+test('host.click() clicks once, and never when disabled', () => {
+	render('<sb-button>A</sb-button><fieldset disabled><sb-button>B</sb-button></fieldset><sb-checkbox></sb-checkbox>')
+	const enabled = record(find('sb-button'), 'click')
+	const disabled = record(find('fieldset sb-button'), 'click')
+	find('sb-button').click()
+	find('fieldset sb-button').click()
+	find('sb-checkbox').click()
+	equal(enabled.length, 1)
+	equal(disabled.length, 0)
+	equal(find('sb-checkbox').checked, true)
+})
+
+test('the button becomes a link with `to`, and back', () => {
+	render('<sb-button to="#a">A</sb-button>')
+	equal(inner('sb-button', '.button').localName, 'a')
+	find('sb-button').to = null
+	equal(inner('sb-button', '.button').localName, 'button')
+})
+
+test('unknown values read as the default', () => {
+	render('<sb-button variant="unknown" size="large">A</sb-button>')
+	const button = root.firstChild
+	equal([button.variant, button.size], ['filled', 'large'])
+	equal(inner(button, '.button').className, 'button filled accent large')
+})
+
+test('Enter in a text field submits the form', async () => {
+	render('<form><sb-text-field></sb-text-field><sb-button>Go</sb-button></form>')
+	const submit = next(find('form'), 'submit')
+	press(inner('sb-text-field', 'input'), 'Enter')
+	equal((await submit).type, 'submit')
+})
+
+test('required fields are invalid until filled', () => {
+	render(`<form>
+		<sb-text-field required></sb-text-field>
+		<sb-select-field required></sb-select-field>
+		<sb-radio-button name="r" required></sb-radio-button>
+		<sb-radio-button name="r"></sb-radio-button>
+		<sb-checkbox required></sb-checkbox>
+	</form>`)
+	const valid = () => [...find('form').elements].map(element => element.checkValidity())
+	equal(valid(), [false, false, false, false, false])
+	find('sb-text-field').value = 'a'
+	find('sb-select-field').options = [{ value: '1', label: 'One' }]
+	find('sb-select-field').value = '1'
+	find('sb-radio-button:nth-of-type(2)').checked = true
+	find('sb-checkbox').checked = true
+	equal(valid(), [true, true, true, true, true])
+})
+
+test('radio buttons are exclusive and follow the arrow keys', () => {
+	render(`
+		<sb-radio-button name="a" value="1" checked></sb-radio-button>
+		<sb-radio-button name="a" value="2" disabled></sb-radio-button>
+		<sb-radio-button name="a" value="3"></sb-radio-button>
+		<sb-radio-button name="b" value="4" checked></sb-radio-button>
+	`)
+	const radios = [...root.children]
+	const checked = () => radios.filter(radio => radio.checked).map(radio => radio.value)
+	press(inner(radios[0], 'input'), 'ArrowDown')
+	equal(checked(), ['3', '4'])
+	equal(radios.map(radio => inner(radio, 'input').tabIndex), [-1, -1, 0, 0])
+	radios[0].click()
+	equal(checked(), ['1', '4'])
+})
+
+test('checkbox and switch dispatch one input and one change per click', () => {
+	for (const tag of ['sb-checkbox', 'sb-switch']) {
+		render(`<${tag} label="A"></${tag}>`)
+		const log = record(root.firstChild, 'input', 'change')
+		inner(tag, '.text').click()
+		equal(log, ['input', 'change'])
+		equal(find(tag).checked, true)
+	}
+})
+
+test('select field works with the keyboard and the mouse', () => {
+	render('<sb-select-field label="Fruit" placeholder="Pick"></sb-select-field>')
+	const select = find('sb-select-field')
+	const log = record(select, 'change')
+	select.options = [{ value: 'a', label: 'Apple' }, { value: 'b', label: 'Banana' }]
+	const button = inner(select, 'button')
+	equal(button.getAttribute('aria-label'), 'Fruit')
+	press(button, 'ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter')
+	equal(select.value, 'b')
+	button.click()
+	equal(button.getAttribute('aria-expanded'), 'true')
+	inner(select, '#option-1').click()
+	equal(select.value, 'a')
+	equal(button.textContent.trim(), 'Apple')
+	equal(button.getAttribute('aria-expanded'), 'false')
+	equal(log.length, 2)
+	button.click()
+	button.dispatchEvent(new FocusEvent('blur'))
+	equal(button.getAttribute('aria-expanded'), 'false')
+})
+
+test('the field names and describes its control', async () => {
+	render('<sb-field label="Notes" error error-message="Bad"><textarea></textarea></sb-field>')
+	await next(inner('sb-field', 'slot'), 'slotchange')
+	const attributes = () => ['aria-label', 'aria-description', 'aria-invalid'].map(name => find('textarea').getAttribute(name))
+	equal(attributes(), ['Notes', 'Bad', 'true'])
+	inner('sb-field', '.label').click()
+	equal(document.activeElement === find('textarea'), true)
+	find('sb-field').error = false
+	equal(attributes(), ['Notes', null, null])
+})
+
+test('search bar searches, and clears', () => {
+	render('<sb-search-bar value="berry"></sb-search-bar>')
+	const log = record(find('sb-search-bar'), 'search', 'input', 'change')
+	press(inner('sb-search-bar', 'input'), 'Enter')
+	inner('sb-search-bar', 'button').click()
+	equal(log, ['search', 'input', 'change'])
+	equal(find('sb-search-bar').value, '')
+})
+
+for (const [tag, backdrop] of [['sb-modal', '.backdrop'], ['sb-drawer', 'dialog']]) {
+	test(`${tag} dispatches close when the user closes it, and survives being moved`, async () => {
+		render(`<${tag}><p>Content</p></${tag}>`)
+		const element = root.firstChild
+		const dialog = inner(element, 'dialog')
+		const log = record(element, 'close')
+
+		element.show()
+		find('p').click()
+		equal(dialog.open, true)
+
+		// What the browser does on Escape
+		dialog.close()
+		await next(dialog, 'close')
+		equal(element.open, false)
+
+		element.show()
+		inner(element, backdrop).click()
+		equal(element.open, false)
+		equal(log.length, 2)
+		await next(dialog, 'close')
+
+		element.show()
+		root.append(element)
+		await next(dialog, 'close')
+		equal([element.open, dialog.matches(':modal')], [true, true])
+
+		element.close()
+		await next(dialog, 'close')
+		equal(log.length, 2)
+	})
+}
+
+test('pagination changes page', () => {
+	render('<sb-pagination total="10" current="5"></sb-pagination>')
+	const pagination = root.firstChild
+	const log = record(pagination, 'change')
+	const pages = [...inner(pagination, 'nav').children].map(element => element.textContent)
+	equal(pages, ['', '1', '...', '4', '5', '6', '...', '10', ''])
+	inner(pagination, '[data-key=arrow-right]').click()
+	equal(pagination.current, 6)
+	inner(pagination, '[data-key="10"]').click()
+	equal(inner(pagination, '[data-key=arrow-right]').disabled, true)
+	equal(log.length, 2)
+})
+
+test('chip dispatches delete, and only the filter toggles', () => {
+	render('<sb-chip deletable>A</sb-chip><sb-chip type="filter">B</sb-chip>')
+	const [deletable, filter] = root.children
+	const log = record(root, 'change')
+	const deletions = record(deletable, 'delete')
+	inner(deletable, '.chip').click()
+	equal(deletions.length, 0)
+	inner(deletable, '.delete').click()
+	inner(filter, '.chip').click()
+	equal([deletions.length, log.length, filter.checked], [1, 1, true])
+})
+
+test('the invisible input does not take the hover away from the filter chip', () => {
+	render('<sb-chip type="filter">Filter</sb-chip>')
+	const { x, y, height } = root.firstChild.getBoundingClientRect()
+	equal(root.firstChild.shadowRoot.elementFromPoint(x + 4, y + height / 2).localName, 'span')
+})
+
+test('tooltip shows on hover and on focus, and Escape hides it', () => {
+	render('<sb-tooltip text="Tip"><button>A</button></sb-tooltip>')
+	const tooltip = root.firstChild
+	const log = record(tooltip, 'show', 'hide')
+	tooltip.dispatchEvent(new MouseEvent('mouseenter'))
+	tooltip.dispatchEvent(new MouseEvent('mouseleave'))
+	find('button').dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
+	press(find('button'), 'Escape')
+	equal(log, ['show', 'hide', 'show', 'hide'])
+})
+
+test('progress without a value is indeterminate', () => {
+	render('<sb-progress show-label></sb-progress>')
+	const indeterminate = () => inner('sb-progress', '.linear').classList.contains('indeterminate')
+	equal(indeterminate(), true)
+	find('sb-progress').value = 150
+	equal([indeterminate(), inner('sb-progress', '.value').textContent], [false, '100%'])
+})
+
+test('icons can be registered after they are on the page', () => {
+	render('<sb-icon name="leaf"></sb-icon>')
+	library.registerIcons({ leaf: '<svg id="leaf"></svg>' })
+	equal(inner('sb-icon', '#leaf') !== null, true)
+})
+
+test('the theme is applied, announced and restored', () => {
+	const { getTheme, restoreTheme, setTheme } = library
+	const saved = localStorage.getItem('theme')
+	const events = []
+	const listener = event => events.push(event.detail.theme)
+	window.addEventListener('theme-change', listener)
+
+	try {
+		setTheme('dark')
+		equal(getComputedStyle(document.body).backgroundColor, 'rgb(20, 20, 20)')
+		delete document.documentElement.dataset.theme
+		restoreTheme()
+		setTheme('unknown')
+		equal([getTheme(), events], ['dark', ['dark', 'dark']])
+	} finally {
+		window.removeEventListener('theme-change', listener)
+		delete document.documentElement.dataset.theme
+		if (saved === null) localStorage.removeItem('theme')
+		else localStorage.setItem('theme', saved)
+	}
+})
+
+run()

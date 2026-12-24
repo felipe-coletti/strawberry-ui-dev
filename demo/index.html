@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Strawberry UI</title>
+	<link rel="stylesheet" href="../src/styles/index.css">
+	<link rel="stylesheet" href="./demo.css">
+	<script type="module" src="../src/index.js"></script>
+	<script type="module" src="./demo.js"></script>
+</head>
+<body>
+	<header>
+		<sb-heading as="h1" size="xxlarge">Strawberry UI</sb-heading>
+		<sb-switch id="theme" label="Dark theme"></sb-switch>
+	</header>
+
+	<main>
+		<section>
+			<sb-heading size="large">Button</sb-heading>
+			<div id="buttons"></div>
+			<div class="row">
+				<sb-button size="small">Small</sb-button>
+				<sb-button>Medium</sb-button>
+				<sb-button size="large">Large</sb-button>
+				<sb-button icon="arrow-right" icon-position="end">With icon</sb-button>
+				<sb-button icon="x" variant="outline" aria-label="Close"></sb-button>
+				<sb-button loading>Loading</sb-button>
+				<sb-button disabled>Disabled</sb-button>
+				<sb-button to="#link" variant="ghost">Link</sb-button>
+			</div>
+		</section>
+
+		<section>
+			<sb-heading size="large">Typography</sb-heading>
+			<sb-heading as="h3" size="xxxlarge">Heading</sb-heading>
+			<sb-text size="large">Large text</sb-text>
+			<sb-text size="medium">Medium text, with a <sb-link to="#link">link</sb-link></sb-text>
+			<sb-text size="small">Small text</sb-text>
+			<sb-divider></sb-divider>
+		</section>
+
+		<section>
+			<sb-heading size="large">Form</sb-heading>
+			<form id="form">
+				<sb-text-field name="name" label="Name" placeholder="Your name" helper-text="As in your documents" required></sb-text-field>
+				<sb-text-field label="Email" value="strawberry" error error-message="Invalid email"></sb-text-field>
+				<sb-select-field name="fruit" label="Fruit" placeholder="Pick one">
+					<option value="strawberry">Strawberry</option>
+					<option value="raspberry">Raspberry</option>
+					<option value="blueberry">Blueberry</option>
+				</sb-select-field>
+				<sb-search-bar name="query"></sb-search-bar>
+				<div class="row">
+					<sb-radio-button name="size" value="small" label="Small" checked></sb-radio-button>
+					<sb-radio-button name="size" value="large" label="Large"></sb-radio-button>
+					<sb-radio-button label="Disabled" disabled></sb-radio-button>
+				</div>
+				<div class="row">
+					<sb-checkbox name="terms" label="Accept the terms" checked></sb-checkbox>
+					<sb-checkbox label="Disabled" disabled></sb-checkbox>
+					<sb-switch name="news" label="Newsletter" checked></sb-switch>
+				</div>
+				<div class="row">
+					<sb-button>Submit</sb-button>
+					<sb-button type="reset" variant="outline" tone="neutral">Reset</sb-button>
+				</div>
+				<output><sb-text size="medium" id="result"></sb-text></output>
+			</form>
+		</section>
+
+		<section>
+			<sb-heading size="large">Chip</sb-heading>
+			<div class="row">
+				<sb-chip>Default</sb-chip>
+				<sb-chip id="deletable" deletable>Deletable</sb-chip>
+				<sb-chip type="filter" checked>Filter</sb-chip>
+				<sb-chip type="link" to="#link">Link</sb-chip>
+			</div>
+		</section>
+
+		<section>
+			<sb-heading size="large">Navigation</sb-heading>
+			<sb-tabs>
+				<sb-tab to="#home" selected>Home</sb-tab>
+				<sb-tab to="#work">Work</sb-tab>
+				<sb-tab to="#about">About</sb-tab>
+			</sb-tabs>
+			<sb-pagination total="20" current="8"></sb-pagination>
+		</section>
+
+		<section>
+			<sb-heading size="large">Feedback</sb-heading>
+			<sb-progress value="60" show-label></sb-progress>
+			<sb-progress tone="positive"></sb-progress>
+			<div class="row">
+				<sb-progress variant="circular" value="40" show-label></sb-progress>
+				<sb-spinner size="small"></sb-spinner>
+				<sb-spinner></sb-spinner>
+				<sb-spinner size="large"></sb-spinner>
+				<sb-spinner size="xlarge"></sb-spinner>
+				<sb-tooltip text="Juicy!"><sb-button variant="outline">Tooltip</sb-button></sb-tooltip>
+			</div>
+		</section>
+
+		<section>
+			<sb-heading size="large">Surfaces</sb-heading>
+			<sb-card><div class="content"><sb-text size="medium">Card</sb-text></div></sb-card>
+			<div class="row">
+				<sb-button id="open-modal">Open modal</sb-button>
+				<sb-button id="open-drawer" variant="outline">Open drawer</sb-button>
+			</div>
+		</section>
+	</main>
+
+	<sb-modal id="modal" aria-label="Example">
+		<div class="content">
+			<sb-heading size="large">Modal</sb-heading>
+			<sb-text size="medium">Escape or a click outside closes it.</sb-text>
+			<sb-button id="close-modal">Close</sb-button>
+		</div>
+	</sb-modal>
+
+	<sb-drawer id="drawer" aria-label="Menu">
+		<sb-drawer-list>
+			<sb-drawer-item to="#home" selected>Home</sb-drawer-item>
+			<sb-drawer-item to="#work">Work</sb-drawer-item>
+		</sb-drawer-list>
+	</sb-drawer>
+</body>
+</html>

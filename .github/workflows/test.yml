@@ -1,0 +1,34 @@
+name: Test
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      # The runner already has Python and Chrome. The tests put their result in the title of the
+      # page, which Chrome tells through the debugging port, and the failures in the console
+      - name: Run the tests page in Chrome
+        run: |
+          python3 -m http.server 8000 --bind 127.0.0.1 2> /dev/null &
+          curl --silent --output /dev/null --retry 10 --retry-connrefused http://127.0.0.1:8000/
+          google-chrome --headless --no-sandbox --enable-logging=stderr --user-data-dir="$(mktemp -d)" \
+            --remote-debugging-port=9222 http://127.0.0.1:8000/test/ 2> chrome.log &
+
+          for attempt in $(seq 60); do
+            title=$(curl --silent http://127.0.0.1:9222/json/list | grep --only-matching --extended-regexp '[0-9]+ passed|[0-9]+ of [0-9]+ failed' || true)
+            [ -n "$title" ] && break
+            sleep 1
+          done
+
+          echo "${title:-The tests did not finish}"
+          grep CONSOLE chrome.log || true
+          [[ "$title" == *passed ]]

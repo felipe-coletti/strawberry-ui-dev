@@ -1,13 +1,36 @@
 {
-  "name": "strawberry-ui",
-  "version": "1.0.0",
-  "main": "index.js",
-  "license": "MIT",
-  "private": true,
-  "workspaces": [
-    "packages/*"
-  ],
-  "dependencies": {
-    "esbuild": "^0.25.5"
-  }
+	"name": "@strawberry-ui/elements",
+	"version": "1.0.0",
+	"description": "Framework-agnostic web components of the Strawberry Design System",
+	"license": "MIT",
+	"type": "module",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/strawberry-design-system/strawberry-ui.git"
+	},
+	"exports": {
+		".": {
+			"types": "./src/index.d.ts",
+			"default": "./src/index.js"
+		},
+		"./styles.css": "./src/styles/index.css",
+		"./styles/*": "./src/styles/*",
+		"./components/*": "./src/components/*",
+		"./theme": {
+			"types": "./src/scripts/theme.d.ts",
+			"default": "./src/scripts/theme.js"
+		}
+	},
+	"types": "./src/index.d.ts",
+	"files": [
+		"src"
+	],
+	"sideEffects": [
+		"./src/index.js",
+		"./src/components/**/*.js",
+		"**/*.css"
+	],
+	"publishConfig": {
+		"access": "public"
+	}
 }
