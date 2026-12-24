@@ -372,6 +372,11 @@ test('search bar searches, and clears', () => {
 	equal(find('sb-search-bar').value, '')
 })
 
+test('the icon of the search bar follows the theme set on a part of the page', () => {
+	render('<div data-theme="dark"><sb-search-bar></sb-search-bar></div>')
+	equal(getComputedStyle(inner('sb-search-bar', 'sb-icon')).color, getComputedStyle(inner('sb-search-bar', 'input')).color)
+})
+
 for (const [tag, backdrop] of [['sb-modal', '.backdrop'], ['sb-drawer', 'dialog']]) {
 	test(`${tag} dispatches close when the user closes it, and survives being moved`, async () => {
 		render(`<${tag}><p>Content</p></${tag}>`)
