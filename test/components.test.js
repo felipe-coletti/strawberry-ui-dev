@@ -349,6 +349,40 @@ test('icons can be registered after they are on the page', () => {
 	equal(inner('sb-icon', '#leaf') !== null, true)
 })
 
+// WCAG 2.2, 1.4.3: 4.5 to 1 for text
+test('text has enough contrast in both themes', () => {
+	const luminance = color => {
+		const [red, green, blue] = color.match(/[\d.]+/g).slice(0, 3)
+			.map(channel => channel / 255)
+			.map(channel => channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4)
+		return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+	}
+	const contrast = (first, second) => {
+		const [darker, lighter] = [luminance(first), luminance(second)].sort((a, b) => a - b)
+		return (lighter + 0.05) / (darker + 0.05)
+	}
+	const tones = ['accent', 'positive', 'warning', 'negative']
+	const pairs = [
+		...tones.flatMap(tone => [[tone, 'surface-default'], [`${tone}-hover`, 'surface-default']]),
+		...['default', 'muted', 'placeholder'].map(text => [`text-${text}`, 'surface-default']),
+		['text-default', 'surface-muted'],
+		['text-inverse', 'accent']
+	]
+
+	const low = ['light', 'dark'].flatMap(theme => {
+		render(`<div data-theme="${theme}"></div>`)
+		const resolve = name => {
+			root.firstChild.style.color = `var(--sb-color-${name})`
+			return getComputedStyle(root.firstChild).color
+		}
+		return pairs
+			.filter(([text, surface]) => contrast(resolve(text), resolve(surface)) < 4.5)
+			.map(([text, surface]) => `${theme}: ${text} on ${surface}`)
+	})
+
+	equal(low, [])
+})
+
 test('the theme is applied, announced and restored', () => {
 	const { getTheme, restoreTheme, setTheme } = library
 	const saved = localStorage.getItem('theme')

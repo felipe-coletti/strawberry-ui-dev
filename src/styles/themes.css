@@ -10,10 +10,10 @@
 	--sb-color-negative-soft: #dc354520;
 	--sb-color-positive: var(--sb-palette-positive-dark);
 	--sb-color-positive-hover: var(--sb-palette-positive-low);
-	--sb-color-positive-soft: #28a74520;
+	--sb-color-positive-soft: #1d773120;
 	--sb-color-warning: var(--sb-palette-warning-dark);
 	--sb-color-warning-hover: var(--sb-palette-warning-low);
-	--sb-color-warning-soft: #ffc10720;
+	--sb-color-warning-soft: #85630020;
 	--sb-color-information: var(--sb-palette-information-dark);
 	--sb-color-information-hover: var(--sb-palette-information-low);
 	--sb-color-information-soft: #17a2b820;
