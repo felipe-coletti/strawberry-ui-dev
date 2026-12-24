@@ -1,5 +1,5 @@
 import { css } from '../styles/base.js'
-import { SbElement, setOptionalAttribute } from './element.js'
+import { SbElement } from './element.js'
 
 export const dialogStyles = css(`
 	:host {
@@ -59,7 +59,7 @@ export class DialogElement extends SbElement {
 	}
 
 	_update() {
-		setOptionalAttribute(this._dialog, 'aria-label', this.getAttribute('aria-label'))
+		this._forwardAria(this._dialog)
 
 		if (this.open && !this._dialog.open && this.isConnected) this._dialog.showModal()
 		else if (!this.open && this._dialog.open) this._dialog.close()

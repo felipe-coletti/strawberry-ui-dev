@@ -27,7 +27,7 @@ export class Link extends SbElement {
 		setOptionalAttribute(link, 'href', this.to)
 		setOptionalAttribute(link, 'target', this.target)
 		setOptionalAttribute(link, 'rel', this.rel)
-		setOptionalAttribute(link, 'aria-label', this.getAttribute('aria-label'))
+		this._forwardAria(link)
 	}
 }
 

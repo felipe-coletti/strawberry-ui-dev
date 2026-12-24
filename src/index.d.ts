@@ -54,6 +54,8 @@ export class Button extends SbFormElement {
 	iconPosition: 'start' | 'end'
 	fullWidth: boolean
 	loading: boolean
+	/** What screen readers announce while loading */
+	loadingLabel: string
 	value: string
 	to: string | null
 	target: string | null

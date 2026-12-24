@@ -47,6 +47,7 @@ export class Spinner extends SbElement {
 
 	_update() {
 		this._internals.role = 'progressbar'
+		// Only the default: an aria-label on the host wins
 		this._internals.ariaLabel = 'Loading'
 
 		if (this.color) this._find('.spinner').style.setProperty('--sb-spinner-color', this.color)

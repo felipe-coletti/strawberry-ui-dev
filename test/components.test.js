@@ -221,6 +221,22 @@ test('the field names and describes its control', async () => {
 	equal(attributes(), ['Notes', null, null])
 })
 
+test('the control follows the label and the messages of its component', () => {
+	render('<sb-text-field aria-label="First"></sb-text-field><sb-select-field placeholder="Pick"></sb-select-field>')
+	const field = find('sb-text-field')
+	const input = inner(field, 'input')
+	const attributes = () => ['aria-label', 'aria-description', 'aria-invalid'].map(name => input.getAttribute(name))
+	equal(attributes(), ['First', null, null])
+	Object.assign(field, { label: 'Second', helperText: 'Help', errorMessage: 'Bad' })
+	equal(attributes(), ['Second', 'Help', null])
+	field.error = true
+	equal(attributes(), ['Second', 'Bad', 'true'])
+	Object.assign(field, { label: '', helperText: '', error: false })
+	equal(attributes(), ['First', null, null])
+	find('sb-select-field').label = 'Fruit'
+	equal(inner('sb-select-field', 'button').getAttribute('aria-label'), 'Fruit')
+})
+
 test('search bar searches, and clears', () => {
 	render('<sb-search-bar value="berry"></sb-search-bar>')
 	const log = record(find('sb-search-bar'), 'search', 'input', 'change')
@@ -303,6 +319,20 @@ test('tooltip shows on hover and on focus, and Escape hides it', () => {
 	find('button').dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
 	press(find('button'), 'Escape')
 	equal(log, ['show', 'hide', 'show', 'hide'])
+})
+
+test('tooltip describes its element, but never over what the page wrote', async () => {
+	render(`
+		<sb-tooltip text="Tip"><sb-button>A</sb-button></sb-tooltip>
+		<sb-tooltip text="Tip"><button aria-description="Own">B</button></sb-tooltip>
+	`)
+	const [tooltip, other] = root.children
+	await next(inner(other, 'slot'), 'slotchange')
+	const description = () => inner('sb-button', '.button').getAttribute('aria-description')
+	equal(description(), 'Tip')
+	tooltip.text = 'New'
+	equal(description(), 'New')
+	equal(find('button').getAttribute('aria-description'), 'Own')
 })
 
 test('progress without a value is indeterminate', () => {

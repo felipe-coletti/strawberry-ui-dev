@@ -18,7 +18,7 @@ export class SbElement extends Base {
 	static delegatesFocus = false
 
 	static get observedAttributes() {
-		return [...Object.keys(this.props).map(toAttribute), 'aria-label']
+		return [...Object.keys(this.props).map(toAttribute), 'aria-label', 'aria-description']
 	}
 
 	constructor() {
@@ -45,6 +45,13 @@ export class SbElement extends Base {
 	}
 
 	_update() {}
+
+	// Ids don't cross the shadow root, so the name and the description given to the host are copied to
+	// the inner element. The ones of the component itself, when it has them, come first
+	_forwardAria(element, { label, description } = {}) {
+		setOptionalAttribute(element, 'aria-label', label || this.getAttribute('aria-label'))
+		setOptionalAttribute(element, 'aria-description', description || this.getAttribute('aria-description'))
+	}
 
 	_find(selector) {
 		return this.shadowRoot.querySelector(selector)

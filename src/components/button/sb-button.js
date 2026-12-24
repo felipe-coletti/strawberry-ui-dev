@@ -14,6 +14,7 @@ export class Button extends FormElement {
 		iconPosition: ['start', 'end'],
 		fullWidth: false,
 		loading: false,
+		loadingLabel: 'Loading',
 		disabled: false,
 		name: '',
 		value: '',
@@ -78,7 +79,7 @@ export class Button extends FormElement {
 		this._root.classList.toggle('only-icon', hasIcon && !hasContent(this._labelSlot))
 		this._root.classList.toggle('loading', this.loading && !isLink)
 
-		setOptionalAttribute(this._root, 'aria-label', this.getAttribute('aria-label'))
+		this._forwardAria(this._root)
 
 		if (isLink) {
 			this._root.setAttribute('href', this.to)
@@ -93,7 +94,9 @@ export class Button extends FormElement {
 		icon.hidden = !this.icon
 		icon.name = this.icon
 
-		this._find('sb-spinner').hidden = !this.loading || isLink
+		const spinner = this._find('sb-spinner')
+		spinner.hidden = !this.loading || isLink
+		spinner.setAttribute('aria-label', this.loadingLabel)
 	}
 }
 
