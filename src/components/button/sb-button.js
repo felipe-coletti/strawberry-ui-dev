@@ -1,7 +1,7 @@
 import '../icon/sb-icon.js'
 import '../spinner/sb-spinner.js'
-import { define, hasContent, setOptionalAttribute } from '../../core/element.js'
-import { FormElement } from '../../core/form-element.js'
+import { define, hasContent, setOptionalAttribute } from '../../scripts/element.js'
+import { FormElement } from '../../scripts/form-element.js'
 import { buttonStyles } from './sb-button.styles.js'
 
 export class Button extends FormElement {

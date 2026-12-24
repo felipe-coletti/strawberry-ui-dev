@@ -17,8 +17,8 @@
 		"./styles/*": "./src/styles/*",
 		"./components/*": "./src/components/*",
 		"./theme": {
-			"types": "./src/theme/theme.d.ts",
-			"default": "./src/theme/theme.js"
+			"types": "./src/scripts/theme.d.ts",
+			"default": "./src/scripts/theme.js"
 		}
 	},
 	"types": "./src/index.d.ts",

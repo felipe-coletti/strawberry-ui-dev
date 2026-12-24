@@ -1,6 +1,6 @@
 import '../text/sb-text.js'
-import { css } from '../../core/styles.js'
-import { SbElement, define } from '../../core/element.js'
+import { css } from '../../styles/base.js'
+import { SbElement, define } from '../../scripts/element.js'
 
 const styles = css(`
 	:host {

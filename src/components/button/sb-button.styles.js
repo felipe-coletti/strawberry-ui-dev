@@ -1,4 +1,4 @@
-import { css } from '../../core/styles.js'
+import { css } from '../../styles/base.js'
 
 // Each tone only sets the private colors below; the variants decide where they go.
 // The defaults (accent, filled, medium) are in the base rule, so unknown values fall back to them

@@ -1,7 +1,7 @@
 import '../icon/sb-icon.js'
-import { css } from '../../core/styles.js'
-import { define, setOptionalAttribute } from '../../core/element.js'
-import { CheckableElement, hiddenInputStyles } from '../../core/checkable-element.js'
+import { css } from '../../styles/base.js'
+import { define, setOptionalAttribute } from '../../scripts/element.js'
+import { CheckableElement, hiddenInputStyles } from '../../scripts/checkable-element.js'
 
 const styles = css(`
 	:host {

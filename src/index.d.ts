@@ -1,4 +1,4 @@
-export * from './theme/theme.js'
+export * from './scripts/theme.js'
 
 export type ButtonVariant = 'filled' | 'outline' | 'ghost'
 export type Tone = 'accent' | 'neutral' | 'positive' | 'warning' | 'negative'

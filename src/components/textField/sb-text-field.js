@@ -1,8 +1,8 @@
 import '../field/sb-field.js'
-import { css } from '../../core/styles.js'
-import { define, setOptionalAttribute } from '../../core/element.js'
-import { FormElement } from '../../core/form-element.js'
-import { TextInputElement } from '../../core/text-input-element.js'
+import { css } from '../../styles/base.js'
+import { define, setOptionalAttribute } from '../../scripts/element.js'
+import { FormElement } from '../../scripts/form-element.js'
+import { TextInputElement } from '../../scripts/text-input-element.js'
 
 const styles = css(`
 	:host {

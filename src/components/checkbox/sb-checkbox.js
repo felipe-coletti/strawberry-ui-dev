@@ -1,6 +1,6 @@
-import { css } from '../../core/styles.js'
-import { define } from '../../core/element.js'
-import { CheckableElement, checkableStyles, hiddenInputStyles } from '../../core/checkable-element.js'
+import { css } from '../../styles/base.js'
+import { define } from '../../scripts/element.js'
+import { CheckableElement, checkableStyles, hiddenInputStyles } from '../../scripts/checkable-element.js'
 
 const styles = css(`
 	.box {

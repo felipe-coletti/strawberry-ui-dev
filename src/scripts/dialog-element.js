@@ -1,4 +1,4 @@
-import { css } from './styles.js'
+import { css } from '../styles/base.js'
 import { SbElement, setOptionalAttribute } from './element.js'
 
 export const dialogStyles = css(`

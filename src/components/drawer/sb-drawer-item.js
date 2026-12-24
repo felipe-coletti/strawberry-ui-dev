@@ -1,6 +1,6 @@
-import { css } from '../../core/styles.js'
-import { define } from '../../core/element.js'
-import { NavItemElement, navItemStyles } from '../../core/nav-item-element.js'
+import { css } from '../../styles/base.js'
+import { define } from '../../scripts/element.js'
+import { NavItemElement, navItemStyles } from '../../scripts/nav-item-element.js'
 
 const styles = css(`
 	a[aria-current] {

@@ -1,6 +1,6 @@
-import { css } from '../../core/styles.js'
-import { SbElement, define } from '../../core/element.js'
-import { getIcon, onIconsChange } from '../../icons/icons.js'
+import { css } from '../../styles/base.js'
+import { SbElement, define } from '../../scripts/element.js'
+import { getIcon, onIconsChange } from '../../scripts/icons.js'
 
 const styles = css(`
 	:host {

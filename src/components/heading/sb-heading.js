@@ -1,5 +1,5 @@
-import { css } from '../../core/styles.js'
-import { SbElement, define } from '../../core/element.js'
+import { css } from '../../styles/base.js'
+import { SbElement, define } from '../../scripts/element.js'
 
 const SIZES = ['xsmall', 'small', 'large', 'xlarge', 'xxlarge', 'xxxlarge']
 const TAGS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6']

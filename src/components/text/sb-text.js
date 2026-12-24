@@ -1,5 +1,5 @@
-import { css } from '../../core/styles.js'
-import { SbElement, define } from '../../core/element.js'
+import { css } from '../../styles/base.js'
+import { SbElement, define } from '../../scripts/element.js'
 
 // Without a size, the text keeps the font size of its surroundings
 const styles = css(`

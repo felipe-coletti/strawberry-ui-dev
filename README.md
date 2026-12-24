@@ -75,7 +75,7 @@ React 19 sets properties and listens to custom events. Earlier versions only wri
 The themes are `light`, the default, and `dark`. Set `data-theme` on any element to change it and everything inside it, or use the helpers, which also remember the choice:
 
 ```js
-import { restoreTheme, toggleTheme } from '/strawberry-ui/src/theme/theme.js'
+import { restoreTheme, toggleTheme } from '/strawberry-ui/src/scripts/theme.js'
 
 restoreTheme()
 ```
@@ -86,9 +86,9 @@ The components read everything from the `--sb-*` custom properties in [`src/styl
 
 ## Design decisions
 
-- **Shadow DOM with shared stylesheets.** The page's CSS doesn't break the components, and theirs doesn't leak. Global CSS doesn't cross the shadow root, so the common reset is in `src/core/styles.js`.
+- **Shadow DOM with shared stylesheets.** The page's CSS doesn't break the components, and theirs doesn't leak. Global CSS doesn't cross the shadow root, so the common reset is in `src/styles/base.js`.
 - **Native elements inside.** The state lives in a real `<input>`, `<button>` or `<dialog>`, which brings the keyboard, validation and focus behavior. The exceptions are the select field, whose list can't be styled natively, and the radio group, which browsers don't form across shadow roots.
-- **A small base class.** `src/core` turns the declared props into attributes and properties, so a component file has only what is specific to it.
+- **A small base class.** `src/scripts` turns the declared props into attributes and properties, so a component file has only what is specific to it.
 - **CSS custom properties as the source of the tokens.** They need no conversion step, and themes change without JavaScript.
 - **Importable on the server.** Loading the modules where there is no DOM doesn't fail, but nothing is rendered there: the components appear when the browser defines them.
 

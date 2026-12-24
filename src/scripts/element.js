@@ -1,4 +1,4 @@
-import { baseStyles } from './styles.js'
+import { baseStyles } from '../styles/base.js'
 
 // On the server there is no HTMLElement: the modules load, but nothing is registered
 const Base = globalThis.HTMLElement ?? class {}

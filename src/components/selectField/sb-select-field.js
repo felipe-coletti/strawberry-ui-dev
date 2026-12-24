@@ -1,7 +1,7 @@
 import '../field/sb-field.js'
 import '../icon/sb-icon.js'
-import { define, setOptionalAttribute } from '../../core/element.js'
-import { FormElement } from '../../core/form-element.js'
+import { define, setOptionalAttribute } from '../../scripts/element.js'
+import { FormElement } from '../../scripts/form-element.js'
 import { selectFieldStyles } from './sb-select-field.styles.js'
 
 // The options come from the `options` property ([{ value, label }]) or, without it,

@@ -1,6 +1,6 @@
-import { css } from '../../core/styles.js'
-import { define } from '../../core/element.js'
-import { DialogElement, dialogStyles } from '../../core/dialog-element.js'
+import { css } from '../../styles/base.js'
+import { define } from '../../scripts/element.js'
+import { DialogElement, dialogStyles } from '../../scripts/dialog-element.js'
 
 const styles = css(`
 	dialog {

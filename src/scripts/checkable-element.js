@@ -1,4 +1,4 @@
-import { css } from './styles.js'
+import { css } from '../styles/base.js'
 import { setOptionalAttribute } from './element.js'
 import { FormElement } from './form-element.js'
 

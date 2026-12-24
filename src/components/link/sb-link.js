@@ -1,5 +1,5 @@
-import { css } from '../../core/styles.js'
-import { SbElement, define, setOptionalAttribute } from '../../core/element.js'
+import { css } from '../../styles/base.js'
+import { SbElement, define, setOptionalAttribute } from '../../scripts/element.js'
 
 const styles = css(`
 	a {

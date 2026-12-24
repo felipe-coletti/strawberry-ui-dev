@@ -1,4 +1,4 @@
-import { css } from '../../core/styles.js'
+import { css } from '../../styles/base.js'
 
 export const selectFieldStyles = css(`
 	:host {
