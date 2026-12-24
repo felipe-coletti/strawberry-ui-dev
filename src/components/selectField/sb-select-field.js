@@ -4,8 +4,16 @@ import { define, setOptionalAttribute } from '../../scripts/element.js'
 import { FormElement } from '../../scripts/form-element.js'
 import { selectFieldStyles } from './sb-select-field.styles.js'
 
-// The options come from the `options` property ([{ value, label }]) or, without it,
-// from <option> children. The first item of the list is always the placeholder, with an empty value
+// How long a pause ends the text being typed to find an option
+const TYPING_PAUSE = 1000
+
+const collator = new Intl.Collator(undefined, { sensitivity: 'base' })
+
+// Whether the label starts with the text, whatever the case and the accents
+const startsWith = (label, text) => collator.compare(label.slice(0, text.length), text) === 0
+
+// The options come from the `options` property ([{ value, label, disabled, selected }]) or, without
+// it, from <option> children. As in a native select, `selected` is only the initial state. The first item of the list is always the placeholder, with an empty value
 export class SelectField extends FormElement {
 	static props = {
 		...FormElement.props,
@@ -40,6 +48,8 @@ export class SelectField extends FormElement {
 		this._value = ''
 		this._options = null
 		this._focusedIndex = 0
+		this._typed = ''
+		this._typedAt = 0
 		this._list = this._find('.list')
 
 		this._blockDisabledClicks()
@@ -61,7 +71,7 @@ export class SelectField extends FormElement {
 	connectedCallback() {
 		super.connectedCallback()
 		this._observer.observe(this, {
-			attributeFilter: ['value', 'label'],
+			attributeFilter: ['value', 'label', 'disabled', 'selected'],
 			characterData: true,
 			childList: true,
 			subtree: true
@@ -69,11 +79,17 @@ export class SelectField extends FormElement {
 	}
 
 	disconnectedCallback() {
+		super.disconnectedCallback()
 		this._observer.disconnect()
 	}
 
 	get options() {
-		return this._options ?? [...this.querySelectorAll('option')].map(({ value, label }) => ({ value, label }))
+		return this._options ?? [...this.querySelectorAll('option')].map(option => ({
+			value: option.value,
+			label: option.label,
+			disabled: option.matches(':disabled'),
+			selected: option.defaultSelected
+		}))
 	}
 
 	set options(options) {
@@ -81,15 +97,11 @@ export class SelectField extends FormElement {
 		if (this._ready) this._update()
 	}
 
-	get value() { return this._value }
+	get value() { return this._isDirty ? this._value : this._initialValue }
 	set value(value) {
+		this._isDirty = true
 		this._value = String(value ?? '')
 		if (this._ready) this._update()
-	}
-
-	attributeChangedCallback(name, oldValue, newValue) {
-		if (name === 'value') this.value = newValue
-		else super.attributeChangedCallback(name, oldValue, newValue)
 	}
 
 	formStateRestoreCallback(state) {
@@ -100,12 +112,26 @@ export class SelectField extends FormElement {
 
 	get _items() { return [{ value: '', label: this.placeholder }, ...this.options] }
 
-	// A value that matches no option shows the placeholder
-	get _selectedIndex() {
-		return Math.max(this._items.findIndex(item => item.value === this._value), 0)
+	// The `value` attribute wins over the selected option
+	get _initialValue() {
+		return this.getAttribute('value') ?? this.options.findLast(option => option.selected)?.value ?? ''
 	}
 
-	_reset() { this.value = this.getAttribute('value') }
+	// A value that matches no option shows the placeholder
+	get _selectedIndex() {
+		const { value } = this
+		return Math.max(this._items.findIndex(item => item.value === value), 0)
+	}
+
+	_reset() {
+		this._isDirty = false
+		this._update()
+	}
+
+	// As in a native select, a disabled option is not sent
+	_formValue() {
+		return this._items[this._selectedIndex].disabled ? null : this.value
+	}
 
 	// A button has no `required`, so the message comes from a native select
 	_syncValidity() {
@@ -113,7 +139,7 @@ export class SelectField extends FormElement {
 
 		if (validity.customError) {
 			this._internals.setValidity({ customError: true }, validationMessage, this._control)
-		} else if (this.required && this._value === '') {
+		} else if (this.required && this.value === '') {
 			const select = document.createElement('select')
 			select.required = true
 			this._internals.setValidity({ valueMissing: true }, select.validationMessage || 'Select an item', this._control)
@@ -126,6 +152,7 @@ export class SelectField extends FormElement {
 		if (open !== this._list.hidden) return
 
 		this._list.hidden = !open
+		this._typed = ''
 		this._focusedIndex = this._selectedIndex
 		this._control.setAttribute('aria-expanded', String(open))
 		this._find('button sb-icon').name = open ? 'arrow-up' : 'arrow-down'
@@ -133,8 +160,10 @@ export class SelectField extends FormElement {
 	}
 
 	_select(index) {
-		const { value } = this._items[index]
-		const changed = value !== this._value
+		const { value, disabled } = this._items[index]
+		const changed = value !== this.value
+
+		if (disabled) return
 
 		this._toggle(false)
 
@@ -146,21 +175,24 @@ export class SelectField extends FormElement {
 	}
 
 	_handleKeyDown(event) {
-		const last = this._items.length - 1
 		const isOpen = !this._list.hidden
+		const enabled = [...this._items.keys()].filter(index => !this._items[index].disabled)
 		const targets = {
-			ArrowDown: Math.min(this._focusedIndex + 1, last),
-			ArrowUp: Math.max(this._focusedIndex - 1, 0),
-			Home: 0,
-			End: last
+			ArrowDown: enabled.find(index => index > this._focusedIndex),
+			ArrowUp: enabled.findLast(index => index < this._focusedIndex),
+			Home: enabled[0],
+			End: enabled.at(-1)
 		}
 
-		if (event.key === 'Escape' && isOpen) {
+		if (this._isTyping(event)) {
+			this._type(event)
+		} else if (event.key === 'Escape' && isOpen) {
 			this._toggle(false)
 		} else if ((event.key === 'Enter' || event.key === ' ') && isOpen) {
 			this._select(this._focusedIndex)
 		} else if (event.key in targets && isOpen) {
-			this._focusedIndex = targets[event.key]
+			this._typed = ''
+			this._focusedIndex = targets[event.key] ?? this._focusedIndex
 			this._updateFocused()
 		} else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
 			this._toggle(true)
@@ -169,6 +201,38 @@ export class SelectField extends FormElement {
 		}
 
 		event.preventDefault()
+	}
+
+	// A space picks the option, unless it continues the text of one, as in "New York"
+	_isTyping({ key, timeStamp, ctrlKey, metaKey, altKey, isComposing }) {
+		if (timeStamp - this._typedAt > TYPING_PAUSE) this._typed = ''
+
+		if (key.length !== 1 || ctrlKey || metaKey || altKey || isComposing) return false
+		if (key !== ' ') return true
+
+		return this._typed !== '' && this._items.some(({ label }) => startsWith(label, `${this._typed} `))
+	}
+
+	// Opens the list and moves to the next option that starts with what was typed.
+	// Repeating a letter goes through the options that start with it
+	_type({ key, timeStamp }) {
+		this._toggle(true)
+		this._typed += key
+		this._typedAt = timeStamp
+
+		const isRepeated = [...this._typed].every(letter => letter === key)
+		const text = isRepeated ? key : this._typed
+		const start = this._focusedIndex + (isRepeated ? 1 : 0)
+		const indexes = [...this._items.keys()]
+		const found = [...indexes.slice(start), ...indexes.slice(0, start)].find(index => {
+			const { label, disabled } = this._items[index]
+			return index > 0 && !disabled && startsWith(label, text)
+		})
+
+		if (found === undefined) return
+
+		this._focusedIndex = found
+		this._updateFocused()
 	}
 
 	_updateFocused() {
@@ -202,6 +266,7 @@ export class SelectField extends FormElement {
 			option.textContent = item.label
 			option.setAttribute('aria-selected', String(index === selectedIndex))
 			option.classList.toggle('placeholder', index === 0)
+			setOptionalAttribute(option, 'aria-disabled', item.disabled ? 'true' : null)
 			return option
 		}))
 
@@ -209,7 +274,7 @@ export class SelectField extends FormElement {
 		setOptionalAttribute(this._control, 'aria-required', this.required ? 'true' : null)
 
 		// The text of the button is its value, never its name
-		const name = this.label || this.getAttribute('aria-label') || this.placeholder
+		const name = this.label || this.getAttribute('aria-label') || this._outerLabel || this.placeholder
 		this._forwardAria(this._control, { label: name, description: this.error ? this.errorMessage : this.helperText })
 		setOptionalAttribute(this._list, 'aria-label', name)
 

@@ -38,6 +38,7 @@ export const selectFieldStyles = css(`
 		display: flex;
 		font-size: var(--_font-size);
 		gap: var(--_space);
+		justify-content: space-between;
 		padding-block: var(--_space);
 		padding-inline: var(--_padding-inline);
 		width: 100%;
@@ -89,6 +90,12 @@ export const selectFieldStyles = css(`
 
 	.option:hover, .option.focused {
 		background-color: var(--sb-color-surface-soft);
+	}
+
+	.option[aria-disabled='true'] {
+		background-color: transparent;
+		cursor: not-allowed;
+		opacity: 0.5;
 	}
 
 	.option.placeholder:is(:hover, .focused) {

@@ -11,6 +11,9 @@ export type IconName = 'placeholder' | 'arrow-down' | 'arrow-left' | 'arrow-righ
 export interface SelectOption {
 	value: string
 	label: string
+	disabled?: boolean
+	/** Only the initial state, as in <option selected> */
+	selected?: boolean
 }
 
 declare class SbFormElement extends HTMLElement {

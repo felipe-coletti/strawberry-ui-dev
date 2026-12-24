@@ -71,7 +71,7 @@ const styles = css(`
 `)
 
 export class SearchBar extends TextInputElement {
-	static props = { ...FormElement.props, placeholder: 'Pesquisar', clearLabel: 'Clear', fullWidth: false }
+	static props = { ...FormElement.props, placeholder: 'Search', clearLabel: 'Clear', fullWidth: false }
 	static styles = [styles]
 	static template = `
 		<div class="bar" part="bar">
@@ -108,7 +108,7 @@ export class SearchBar extends TextInputElement {
 		this._control.disabled = this._isDisabled
 		this._control.required = this.required
 		this._control.placeholder = this.placeholder
-		this._forwardAria(this._control, { label: this.getAttribute('aria-label') || this.placeholder })
+		this._forwardAria(this._control, { label: this.getAttribute('aria-label') || this._outerLabel || this.placeholder })
 		this._find('button').setAttribute('aria-label', this.clearLabel)
 		this._find('button').disabled = this._isDisabled
 		this._syncForm()
