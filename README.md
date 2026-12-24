@@ -4,6 +4,8 @@
 
 A UI Kit made by devs for devs, with a juicy strawberry touch.
 
+[![Buttons, chips, fields and other components of Strawberry UI, in the light and dark themes](https://raw.githubusercontent.com/strawberry-design-system/strawberry-ui/main/docs/preview.png)](https://strawberry-design-system.github.io/strawberry-ui/)
+
 ## What is Strawberry UI?
 
 Strawberry UI is a library of web components designed to make developers' lives easier. With a friendly look and a strawberry-inspired design, it brings a fresh touch to your projects and helps you build faster.
