@@ -17,6 +17,7 @@ const styles = css(`
 		align-items: center;
 		border: var(--sb-border-width-thin) solid var(--sb-color-control);
 		border-radius: var(--sb-radius-full);
+		color: var(--sb-color-text-default);
 		display: flex;
 		gap: var(--sb-space-medium);
 		justify-content: center;
