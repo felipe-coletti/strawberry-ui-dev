@@ -15,7 +15,7 @@ const styles = css(`
 
 	.bar {
 		align-items: center;
-		border: var(--sb-border-width-thin) solid var(--sb-color-border);
+		border: var(--sb-border-width-thin) solid var(--sb-color-control);
 		border-radius: var(--sb-radius-full);
 		display: flex;
 		gap: var(--sb-space-medium);
@@ -41,6 +41,11 @@ const styles = css(`
 		padding-block: var(--sb-space-medium);
 		padding-right: var(--sb-space-medium);
 		width: 100%;
+	}
+
+	input::placeholder {
+		color: var(--sb-color-text-placeholder);
+		opacity: 1;
 	}
 
 	.filled input {

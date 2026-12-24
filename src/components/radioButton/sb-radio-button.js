@@ -6,7 +6,7 @@ const styles = css(`
 	input {
 		appearance: none;
 		background-color: transparent;
-		border: var(--sb-border-width-thin) solid var(--sb-color-border);
+		border: var(--sb-border-width-thin) solid var(--sb-color-control);
 		border-radius: var(--sb-radius-full);
 		cursor: inherit;
 		display: flex;

@@ -82,6 +82,12 @@ const styles = css(`
 		animation: spin 1s linear infinite;
 	}
 
+	@media (prefers-reduced-motion: reduce) {
+		.linear.indeterminate .bar, .circular.indeterminate {
+			animation: pulse 1s ease-in-out infinite alternate;
+		}
+	}
+
 	@keyframes slide {
 		from { transform: translateX(-50%); }
 		to { transform: translateX(200%); }

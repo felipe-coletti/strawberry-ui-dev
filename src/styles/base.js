@@ -31,4 +31,16 @@ export const baseStyles = css(`
 		outline: 2px solid var(--sb-color-accent);
 		outline-offset: 2px;
 	}
+
+	/* For the animations that show progress, which can't just stop when less motion is asked for */
+	@keyframes pulse {
+		from { opacity: 1; }
+		to { opacity: 0.4; }
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		*, *::before, *::after {
+			transition: none !important;
+		}
+	}
 `)
