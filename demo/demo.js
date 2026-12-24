@@ -1,4 +1,4 @@
-import { getTheme, restoreTheme, setTheme } from '/src/index.js'
+import { getTheme, restoreTheme, setTheme } from '../src/index.js'
 
 const $ = id => document.getElementById(id)
 

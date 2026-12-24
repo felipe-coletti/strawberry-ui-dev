@@ -32,12 +32,5 @@
 	],
 	"publishConfig": {
 		"access": "public"
-	},
-	"scripts": {
-		"demo": "node scripts/serve.js",
-		"test": "node --test"
-	},
-	"devDependencies": {
-		"playwright": "1.63.0"
 	}
 }

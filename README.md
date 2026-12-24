@@ -16,29 +16,26 @@ Strawberry UI is a library of web components designed to make developers' lives 
 - **Modular components** – Use only what you need, keep things simple and light.  
 - **A little fun** – Because coding is better when it makes you smile.
 - **Framework-agnostic** – Plain web components: they work in HTML, React, Vue, Svelte, Angular or anything else that renders to the DOM.
-- **No dependencies** – No runtime dependencies and no build step. The code in `src` is the code that runs.
+- **No dependencies** – No runtime dependencies, no build step and no package manager. The code in `src` is the code that runs.
 
 ## Installation
 
-> `@strawberry-ui/elements` is not on npm yet. The `strawberry-ui` package, without the scope, is not part of this project.
+The library is the `src` folder. Copy it to your project, or add the repository as a submodule to follow its versions:
 
 ```sh
-npm install @strawberry-ui/elements
+git submodule add <repository-url> strawberry-ui
 ```
 
-Without a bundler, copy `src` to your site and load the files directly:
+Then load it from the page:
 
 ```html
-<link rel="stylesheet" href="/strawberry-ui/styles/index.css">
-<script type="module" src="/strawberry-ui/index.js"></script>
+<link rel="stylesheet" href="/strawberry-ui/src/styles/index.css">
+<script type="module" src="/strawberry-ui/src/index.js"></script>
 ```
+
+`package.json` is there only for projects that already use a package manager. It lets them install the library from its Git address and import it as `@strawberry-ui/elements`. The library isn't published on npm, and the `strawberry-ui` package there is not part of this project.
 
 ## Basic usage
-
-```js
-import '@strawberry-ui/elements/styles.css'
-import '@strawberry-ui/elements'
-```
 
 ```html
 <sb-button variant="outline" tone="neutral">Click me</sb-button>
@@ -47,10 +44,10 @@ import '@strawberry-ui/elements'
 To load only what you use, import the components one by one:
 
 ```js
-import '@strawberry-ui/elements/components/button/sb-button.js'
+import '/strawberry-ui/src/components/button/sb-button.js'
 ```
 
-Every component and its properties are in [`src/index.d.ts`](src/index.d.ts), and [`demo`](demo) shows them working (`npm run demo`).
+Every component and its properties are in [`src/index.d.ts`](src/index.d.ts), and [`demo`](demo) shows them working.
 
 - Each property is also an attribute in kebab-case: `fullWidth` is `full-width`. Booleans are true when the attribute is present, whatever its value.
 - As in native inputs, the `value` and `checked` attributes are the initial state, and the properties are the current one.
@@ -78,7 +75,7 @@ React 19 sets properties and listens to custom events. Earlier versions only wri
 The themes are `light`, the default, and `dark`. Set `data-theme` on any element to change it and everything inside it, or use the helpers, which also remember the choice:
 
 ```js
-import { restoreTheme, toggleTheme } from '@strawberry-ui/elements/theme'
+import { restoreTheme, toggleTheme } from '/strawberry-ui/src/theme/theme.js'
 
 restoreTheme()
 ```
@@ -93,17 +90,20 @@ The components read everything from the `--sb-*` custom properties in [`src/styl
 - **Native elements inside.** The state lives in a real `<input>`, `<button>` or `<dialog>`, which brings the keyboard, validation and focus behavior. The exceptions are the select field, whose list can't be styled natively, and the radio group, which browsers don't form across shadow roots.
 - **A small base class.** `src/core` turns the declared props into attributes and properties, so a component file has only what is specific to it.
 - **CSS custom properties as the source of the tokens.** They need no conversion step, and themes change without JavaScript.
-- **Importable on the server.** Loading the modules in Node doesn't fail, but nothing is rendered there: the components appear when the browser defines them.
+- **Importable on the server.** Loading the modules where there is no DOM doesn't fail, but nothing is rendered there: the components appear when the browser defines them.
 
 ## Development
 
+There is nothing to install. Browsers don't load modules from `file://`, so serve the repository with any static server, such as:
+
 ```sh
-npm install
-npx playwright install chromium
-npm test
+python3 -m http.server
 ```
 
-Playwright is the only development dependency, because the components need a real browser to be tested. The tests run only in Chromium.
+- `/demo/` shows every component.
+- `/test/` runs the tests in the browser that opens it. The result is in the page and in its title.
+
+The tests simulate the events, so they don't cover what only a real keyboard or mouse triggers, such as the Tab order.
 
 ## Contributing
 

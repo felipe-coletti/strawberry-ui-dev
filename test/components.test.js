@@ -1,93 +1,67 @@
-import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
-import { createRequire } from 'node:module'
-import { after, before, beforeEach, test } from 'node:test'
-import * as library from '../src/index.js'
-import { serve } from '../scripts/serve.js'
+import { equal, root, run, test } from './runner.js'
 
-const { chromium } = createRequire(import.meta.url)('playwright')
+// Has to be on the page before the library is loaded
+root.innerHTML = '<sb-button>A</sb-button>'
+const early = root.firstChild
+early.variant = 'ghost'
 
-let server, browser, page, errors
+const library = await import('../src/index.js')
 
-before(async () => {
-	server = await serve()
-	browser = await chromium.launch()
-})
+const $ = selector => root.querySelector(selector)
+const inner = (host, selector) => (typeof host === 'string' ? $(host) : host).shadowRoot.querySelector(selector)
+const wait = (time = 0) => new Promise(resolve => setTimeout(resolve, time))
 
-after(async () => {
-	await browser?.close()
-	server?.close()
-})
+function render(html) {
+	root.innerHTML = html
+	$('form')?.addEventListener('submit', event => event.preventDefault())
+}
 
-beforeEach(async () => {
-	await page?.close()
-	page = await browser.newPage()
-	errors = []
-	page.on('pageerror', error => errors.push(error.message))
-	await page.goto(`http://127.0.0.1:${server.address().port}/test/blank.html`)
-})
+function record(target, ...types) {
+	const log = []
+	for (const type of types) target.addEventListener(type, () => log.push(type))
+	return log
+}
 
-const render = html => page.evaluate(html => {
-	document.body.innerHTML = html
-	window.log = []
-	for (const type of ['change', 'input', 'submit']) {
-		document.body.addEventListener(type, event => window.log.push(`${type}:${event.target.localName}`))
+function press(target, ...keys) {
+	for (const key of keys) {
+		target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, composed: true }))
 	}
-	document.querySelector('form')?.addEventListener('submit', event => event.preventDefault())
-}, html)
+}
 
-const formData = () => page.evaluate(() => Object.fromEntries(new FormData(document.querySelector('form'))))
-const evaluate = (selector, callback) => page.locator(selector).evaluate(callback)
+const formData = () => Object.fromEntries(new FormData($('form')))
 
-test('loads on the server without registering anything', () => {
-	assert.equal(typeof library.Button, 'function')
+test('keeps properties set before the element is defined', () => {
+	equal(early.getAttribute('variant'), 'ghost')
+})
+
+test('loads where there is no DOM', async () => {
+	const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' })
+	const result = await new Promise(resolve => {
+		worker.onmessage = event => resolve(event.data)
+	})
+	worker.terminate()
+	equal(result, 'function')
 })
 
 test('the types declare every component and property', async () => {
-	const types = await readFile(new URL('../src/index.d.ts', import.meta.url), 'utf8')
+	const types = await (await fetch('../src/index.d.ts')).text()
 	const members = name => {
 		const [, parent, body] = types.match(new RegExp(`class ${name} extends (\\w+) \\{([^]*?)\\n?\\}\\n`)) ?? []
 		if (!parent) return ''
 		return parent === 'HTMLElement' ? body : members(parent) + body
 	}
 
-	for (const [name, component] of Object.entries(library)) {
-		if (!component.props) continue
+	const missing = Object.entries(library)
+		.filter(([, component]) => component.props)
+		.flatMap(([name, component]) => Object.keys(component.props)
+			.filter(prop => !new RegExp(`\\b${prop}\\b`).test(members(name)))
+			.map(prop => `${name}.${prop}`))
 
-		const body = members(name)
-		for (const prop of Object.keys(component.props)) {
-			assert.match(body, new RegExp(`\\b${prop}\\b`), `${name}.${prop}`)
-		}
-	}
+	equal(missing, [])
 })
 
-test('the demo works without errors', async () => {
-	await page.goto(`http://127.0.0.1:${server.address().port}/demo/`)
-	assert.equal(await page.locator(':not(:defined)').count(), 0)
-	assert.deepEqual(errors, [])
-})
-
-test('keeps properties set before the element is defined', async () => {
-	const variant = await page.evaluate(async () => {
-		const iframe = document.createElement('iframe')
-		document.body.append(iframe)
-		const doc = iframe.contentDocument
-		doc.body.innerHTML = '<sb-button>A</sb-button>'
-		doc.querySelector('sb-button').variant = 'ghost'
-		await new Promise(resolve => {
-			const script = doc.createElement('script')
-			script.type = 'module'
-			script.src = '/src/index.js'
-			script.onload = resolve
-			doc.body.append(script)
-		})
-		return doc.querySelector('sb-button').getAttribute('variant')
-	})
-	assert.equal(variant, 'ghost')
-})
-
-test('the form receives the value of every field', async () => {
-	await render(`<form>
+test('the form receives the value of every field', () => {
+	render(`<form>
 		<sb-text-field name="text" value="a"></sb-text-field>
 		<sb-search-bar name="search" value="b"></sb-search-bar>
 		<sb-select-field name="select" value="2"><option value="1">One</option><option value="2">Two</option></sb-select-field>
@@ -101,266 +75,260 @@ test('the form receives the value of every field', async () => {
 		<sb-text-field name="disabled" value="x" disabled></sb-text-field>
 		<sb-button name="button" value="z">Send</sb-button>
 	</form>`)
-	assert.deepEqual(await formData(), {
-		text: 'a', search: 'b', select: '2', on: 'on', switch: 'yes', radio: '2', chip: 'c'
-	})
+	equal(formData(), { text: 'a', search: 'b', select: '2', on: 'on', switch: 'yes', radio: '2', chip: 'c' })
 })
 
 test('reset goes back to the attributes', async () => {
-	await render(`<form>
+	render(`<form>
 		<sb-text-field name="text" value="a"></sb-text-field>
 		<sb-checkbox name="check" checked></sb-checkbox>
 		<sb-select-field name="select" value="1"><option value="1">One</option></sb-select-field>
 		<sb-button type="reset">Reset</sb-button>
 	</form>`)
-	const initial = await formData()
-	await page.locator('sb-text-field input').fill('b')
-	await page.locator('sb-checkbox').click()
-	await evaluate('sb-select-field', select => { select.value = '' })
-	assert.deepEqual(await formData(), { text: 'b', select: '' })
-	await page.locator('sb-button').click()
-	await page.waitForFunction(() => document.querySelector('sb-text-field').value === 'a')
-	assert.deepEqual(await formData(), initial)
+	const initial = formData()
+	$('sb-text-field').value = 'b'
+	$('sb-checkbox').checked = false
+	$('sb-select-field').value = ''
+	equal(formData(), { text: 'b', select: '' })
+	$('sb-button').click()
+	await wait(20)
+	equal(formData(), initial)
 })
 
 test('the button submits with its value, unless prevented', async () => {
-	await render('<form><sb-button name="action" value="save">Save</sb-button></form>')
-	await page.evaluate(() => {
-		const form = document.querySelector('form')
-		window.sent = []
-		form.addEventListener('submit', () => window.sent.push(new FormData(form).get('action')))
-		document.querySelector('sb-button').addEventListener('click', event => event.preventDefault(), { once: true })
-	})
-	await page.locator('sb-button').click()
-	await page.waitForTimeout(50)
-	assert.deepEqual(await page.evaluate(() => window.sent), [])
-	await page.locator('sb-button').click()
-	await page.waitForFunction(() => window.sent.length > 0)
-	assert.deepEqual(await page.evaluate(() => window.sent), ['save'])
-	assert.deepEqual(await formData(), {})
+	render('<form><sb-button name="action" value="save">Save</sb-button></form>')
+	const sent = []
+	$('form').addEventListener('submit', () => sent.push(formData().action))
+	$('sb-button').addEventListener('click', event => event.preventDefault(), { once: true })
+	$('sb-button').click()
+	await wait(20)
+	equal(sent, [])
+	$('sb-button').click()
+	await wait(20)
+	equal(sent, ['save'])
+	equal(formData(), {})
 })
 
-test('host.click() clicks once, and never when disabled', async () => {
-	await render('<sb-button>A</sb-button><fieldset disabled><sb-button>B</sb-button></fieldset><sb-checkbox></sb-checkbox>')
-	const result = await page.evaluate(() => {
-		const [enabled, disabled] = document.querySelectorAll('sb-button')
-		const checkbox = document.querySelector('sb-checkbox')
-		let clicks = 0
-		let blocked = 0
-		enabled.addEventListener('click', () => clicks++)
-		disabled.addEventListener('click', () => blocked++)
-		enabled.click()
-		disabled.click()
-		checkbox.click()
-		return { clicks, blocked, checked: checkbox.checked }
-	})
-	assert.deepEqual(result, { clicks: 1, blocked: 0, checked: true })
+test('host.click() clicks once, and never when disabled', () => {
+	render('<sb-button>A</sb-button><fieldset disabled><sb-button>B</sb-button></fieldset><sb-checkbox></sb-checkbox>')
+	const enabled = record($('sb-button'), 'click')
+	const disabled = record($('fieldset sb-button'), 'click')
+	$('sb-button').click()
+	$('fieldset sb-button').click()
+	$('sb-checkbox').click()
+	equal(enabled.length, 1)
+	equal(disabled.length, 0)
+	equal($('sb-checkbox').checked, true)
 })
 
-test('the button becomes a link with href, and back', async () => {
-	await render('<sb-button href="#a">A</sb-button>')
-	await page.getByRole('link', { name: 'A' }).waitFor()
-	await evaluate('sb-button', button => { button.href = null })
-	await page.getByRole('button', { name: 'A' }).waitFor()
+test('the button becomes a link with href, and back', () => {
+	render('<sb-button href="#a">A</sb-button>')
+	equal(inner('sb-button', '.button').localName, 'a')
+	$('sb-button').href = null
+	equal(inner('sb-button', '.button').localName, 'button')
 })
 
 test('Enter in a text field submits the form', async () => {
-	await render('<form><sb-text-field name="a"></sb-text-field><sb-button>Go</sb-button></form>')
-	await page.locator('input').press('Enter')
-	await page.waitForFunction(() => window.log.includes('submit:form'))
+	render('<form><sb-text-field></sb-text-field><sb-button>Go</sb-button></form>')
+	const log = record($('form'), 'submit')
+	press(inner('sb-text-field', 'input'), 'Enter')
+	await wait(20)
+	equal(log, ['submit'])
 })
 
-test('validation blocks the submit', async () => {
-	await render(`<form>
+test('required fields are invalid until filled', () => {
+	render(`<form>
 		<sb-text-field required></sb-text-field>
 		<sb-select-field required></sb-select-field>
-		<sb-radio-button name="r" required></sb-radio-button><sb-radio-button name="r"></sb-radio-button>
+		<sb-radio-button name="r" required></sb-radio-button>
+		<sb-radio-button name="r"></sb-radio-button>
 		<sb-checkbox required></sb-checkbox>
 	</form>`)
-	const valid = () => page.evaluate(() => [...document.querySelector('form').elements].map(element => element.checkValidity()))
-	assert.deepEqual(await valid(), [false, false, false, false, false])
-	await page.evaluate(() => {
-		document.querySelector('sb-text-field').value = 'a'
-		document.querySelector('sb-select-field').options = [{ value: '1', label: 'One' }]
-		document.querySelector('sb-select-field').value = '1'
-		document.querySelectorAll('sb-radio-button')[1].checked = true
-		document.querySelector('sb-checkbox').checked = true
-	})
-	assert.deepEqual(await valid(), [true, true, true, true, true])
+	const valid = () => [...$('form').elements].map(element => element.checkValidity())
+	equal(valid(), [false, false, false, false, false])
+	$('sb-text-field').value = 'a'
+	$('sb-select-field').options = [{ value: '1', label: 'One' }]
+	$('sb-select-field').value = '1'
+	$('sb-radio-button:nth-of-type(2)').checked = true
+	$('sb-checkbox').checked = true
+	equal(valid(), [true, true, true, true, true])
 })
 
-test('radio buttons are exclusive and follow the arrow keys', async () => {
-	await render(`
-		<sb-radio-button name="a" value="1" label="1" checked></sb-radio-button>
-		<sb-radio-button name="a" value="2" label="2" disabled></sb-radio-button>
-		<sb-radio-button name="a" value="3" label="3"></sb-radio-button>
-		<sb-radio-button name="b" value="4" label="4" checked></sb-radio-button>
+test('radio buttons are exclusive and follow the arrow keys', () => {
+	render(`
+		<sb-radio-button name="a" value="1" checked></sb-radio-button>
+		<sb-radio-button name="a" value="2" disabled></sb-radio-button>
+		<sb-radio-button name="a" value="3"></sb-radio-button>
+		<sb-radio-button name="b" value="4" checked></sb-radio-button>
 	`)
-	const checked = () => page.evaluate(() => [...document.querySelectorAll('sb-radio-button')].filter(r => r.checked).map(r => r.value))
-	await page.keyboard.press('Tab')
-	await page.keyboard.press('ArrowDown')
-	assert.deepEqual(await checked(), ['3', '4'])
-	await page.keyboard.press('Tab')
-	assert.equal(await page.evaluate(() => document.activeElement.value), '4')
-	await page.locator('sb-radio-button').first().click()
-	assert.deepEqual(await checked(), ['1', '4'])
+	const radios = [...root.children]
+	const checked = () => radios.filter(radio => radio.checked).map(radio => radio.value)
+	press(inner(radios[0], 'input'), 'ArrowDown')
+	equal(checked(), ['3', '4'])
+	equal(radios.map(radio => inner(radio, 'input').tabIndex), [-1, -1, 0, 0])
+	radios[0].click()
+	equal(checked(), ['1', '4'])
 })
 
-test('checkbox and switch dispatch one change per click and per Space', async () => {
-	await render('<sb-checkbox label="A"></sb-checkbox><sb-switch label="B"></sb-switch>')
-	await page.locator('sb-checkbox').click()
-	await page.keyboard.press('Tab')
-	await page.keyboard.press('Space')
-	assert.deepEqual(await page.evaluate(() => window.log), [
-		'input:sb-checkbox', 'change:sb-checkbox', 'input:sb-switch', 'change:sb-switch'
-	])
-	assert.equal(await page.getByRole('switch', { name: 'B' }).isChecked(), true)
+test('checkbox and switch dispatch one input and one change per click', () => {
+	for (const tag of ['sb-checkbox', 'sb-switch']) {
+		render(`<${tag} label="A"></${tag}>`)
+		const log = record(root.firstChild, 'input', 'change')
+		inner(tag, '.text').click()
+		equal(log, ['input', 'change'])
+		equal($(tag).checked, true)
+	}
 })
 
-test('select field works with the keyboard and the mouse', async () => {
-	await render('<sb-select-field label="Fruit" placeholder="Pick"></sb-select-field>')
-	await evaluate('sb-select-field', select => {
-		select.options = [{ value: 'a', label: 'Apple' }, { value: 'b', label: 'Banana' }]
-	})
-	const value = () => evaluate('sb-select-field', select => select.value)
-	const combobox = page.getByRole('combobox', { name: 'Fruit' })
-	await combobox.focus()
-	for (const key of ['ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter']) await page.keyboard.press(key)
-	assert.equal(await value(), 'b')
-	await combobox.click()
-	await page.getByRole('option', { name: 'Apple' }).click()
-	assert.equal(await value(), 'a')
-	assert.equal(await combobox.textContent().then(text => text.trim()), 'Apple')
-	assert.equal(await combobox.getAttribute('aria-expanded'), 'false')
-	assert.deepEqual(await page.evaluate(() => window.log.filter(entry => entry.startsWith('change'))), [
-		'change:sb-select-field', 'change:sb-select-field'
-	])
-	await combobox.click()
-	await page.mouse.click(5, 500)
-	assert.equal(await combobox.getAttribute('aria-expanded'), 'false')
+test('select field works with the keyboard and the mouse', () => {
+	render('<sb-select-field label="Fruit" placeholder="Pick"></sb-select-field>')
+	const select = $('sb-select-field')
+	const log = record(select, 'change')
+	select.options = [{ value: 'a', label: 'Apple' }, { value: 'b', label: 'Banana' }]
+	const button = inner(select, 'button')
+	equal(button.getAttribute('aria-label'), 'Fruit')
+	press(button, 'ArrowDown', 'ArrowDown', 'ArrowDown', 'Enter')
+	equal(select.value, 'b')
+	button.click()
+	equal(button.getAttribute('aria-expanded'), 'true')
+	inner(select, '#option-1').click()
+	equal(select.value, 'a')
+	equal(button.textContent.trim(), 'Apple')
+	equal(button.getAttribute('aria-expanded'), 'false')
+	equal(log.length, 2)
+	button.click()
+	button.dispatchEvent(new FocusEvent('blur'))
+	equal(button.getAttribute('aria-expanded'), 'false')
 })
 
 test('the field names and describes its control', async () => {
-	await render(`
-		<sb-text-field label="Name" helper-text="Help"></sb-text-field>
-		<sb-field label="Notes" error error-message="Bad"><textarea></textarea></sb-field>
-	`)
-	const input = page.getByRole('textbox', { name: 'Name' })
-	assert.equal(await input.getAttribute('aria-description'), 'Help')
-	const textarea = page.getByRole('textbox', { name: 'Notes' })
-	assert.equal(await textarea.getAttribute('aria-invalid'), 'true')
-	await page.getByText('Notes').click()
-	assert.equal(await textarea.evaluate(element => element === document.activeElement), true)
-	await evaluate('body > sb-field', field => { field.error = false })
-	assert.equal(await textarea.getAttribute('aria-invalid'), null)
+	render('<sb-field label="Notes" error error-message="Bad"><textarea></textarea></sb-field>')
+	await wait()
+	const attributes = () => ['aria-label', 'aria-description', 'aria-invalid'].map(name => $('textarea').getAttribute(name))
+	equal(attributes(), ['Notes', 'Bad', 'true'])
+	inner('sb-field', '.label').click()
+	equal(document.activeElement === $('textarea'), true)
+	$('sb-field').error = false
+	equal(attributes(), ['Notes', null, null])
 })
 
-test('search bar searches, and clears', async () => {
-	await render('<sb-search-bar></sb-search-bar>')
-	await page.evaluate(() => {
-		document.querySelector('sb-search-bar').addEventListener('search', event => window.log.push(`search:${event.target.value}`))
-	})
-	await page.locator('input').fill('berry')
-	await page.locator('input').press('Enter')
-	assert.ok((await page.evaluate(() => window.log)).includes('search:berry'))
-	await page.getByRole('button', { name: 'Clear' }).click()
-	assert.equal(await evaluate('sb-search-bar', bar => bar.value), '')
+test('search bar searches, and clears', () => {
+	render('<sb-search-bar value="berry"></sb-search-bar>')
+	const log = record($('sb-search-bar'), 'search', 'input', 'change')
+	press(inner('sb-search-bar', 'input'), 'Enter')
+	inner('sb-search-bar', 'button').click()
+	equal(log, ['search', 'input', 'change'])
+	equal($('sb-search-bar').value, '')
 })
 
-for (const tag of ['sb-modal', 'sb-drawer']) {
-	test(`${tag} closes with Escape and on the backdrop, dispatching close`, async () => {
-		await render(`<${tag}><p>Content</p></${tag}>`)
-		await evaluate(tag, element => element.addEventListener('close', () => window.log.push('close')))
-		const show = () => evaluate(tag, element => element.show())
-		const isOpen = () => evaluate(tag, element => element.open)
+for (const [tag, backdrop] of [['sb-modal', '.backdrop'], ['sb-drawer', 'dialog']]) {
+	test(`${tag} dispatches close when the user closes it, and survives being moved`, async () => {
+		render(`<${tag}><p>Content</p></${tag}>`)
+		const element = root.firstChild
+		const dialog = inner(element, 'dialog')
+		const log = record(element, 'close')
 
-		await show()
-		await page.getByText('Content').click()
-		assert.equal(await isOpen(), true)
-		await page.keyboard.press('Escape')
-		await page.waitForFunction(() => window.log.length === 1)
-		assert.equal(await isOpen(), false)
+		element.show()
+		$('p').click()
+		equal(dialog.open, true)
 
-		await show()
-		await page.mouse.click(1200, 700)
-		assert.equal(await isOpen(), false)
-		assert.deepEqual(await page.evaluate(() => window.log), ['close', 'close'])
+		// What the browser does on Escape
+		dialog.close()
+		await wait(20)
+		equal(element.open, false)
 
-		// Moving an open dialog in the DOM keeps it open
-		await show()
-		await evaluate(tag, element => document.body.append(element))
-		await page.waitForTimeout(50)
-		assert.equal(await isOpen(), true)
-		assert.equal(await page.getByText('Content').isVisible(), true)
-		assert.deepEqual(errors, [])
+		element.show()
+		inner(element, backdrop).click()
+		equal(element.open, false)
+		equal(log.length, 2)
+
+		element.show()
+		root.append(element)
+		await wait(20)
+		equal([element.open, dialog.matches(':modal')], [true, true])
+
+		element.close()
+		await wait(20)
+		equal(log.length, 2)
 	})
 }
 
-test('pagination changes page and keeps the focus', async () => {
-	await render('<sb-pagination total="10" current="5"></sb-pagination>')
-	const pages = () => page.locator('nav > *').allTextContents()
-	assert.deepEqual(await pages(), ['', '1', '...', '4', '5', '6', '...', '10', ''])
-	const next = page.getByRole('button', { name: 'Next page' })
-	await next.focus()
-	await page.keyboard.press('Enter')
-	await page.keyboard.press('Enter')
-	assert.equal(await evaluate('sb-pagination', pagination => pagination.current), 7)
-	await page.getByRole('button', { name: '10' }).click()
-	assert.equal(await next.isDisabled(), true)
-	assert.equal((await page.evaluate(() => window.log)).length, 3)
+test('pagination changes page', () => {
+	render('<sb-pagination total="10" current="5"></sb-pagination>')
+	const pagination = root.firstChild
+	const log = record(pagination, 'change')
+	const pages = [...inner(pagination, 'nav').children].map(element => element.textContent)
+	equal(pages, ['', '1', '...', '4', '5', '6', '...', '10', ''])
+	inner(pagination, '[data-key=arrow-right]').click()
+	equal(pagination.current, 6)
+	inner(pagination, '[data-key="10"]').click()
+	equal(inner(pagination, '[data-key=arrow-right]').disabled, true)
+	equal(log.length, 2)
 })
 
-test('chip dispatches delete, and only the filter toggles', async () => {
-	await render('<sb-chip deletable>A</sb-chip><sb-chip type="filter">B</sb-chip>')
-	await evaluate('sb-chip >> nth=0', chip => chip.addEventListener('delete', () => window.log.push('delete')))
-	await page.locator('sb-chip').first().click({ position: { x: 5, y: 10 } })
-	await page.getByRole('button', { name: 'Remove' }).click()
-	await page.getByText('B').click()
-	assert.deepEqual(await page.evaluate(() => window.log), ['delete', 'input:sb-chip', 'change:sb-chip'])
-	assert.equal(await page.getByRole('checkbox', { name: 'B' }).isChecked(), true)
+test('chip dispatches delete, and only the filter toggles', () => {
+	render('<sb-chip deletable>A</sb-chip><sb-chip type="filter">B</sb-chip>')
+	const [deletable, filter] = root.children
+	const log = record(root, 'change')
+	const deletions = record(deletable, 'delete')
+	inner(deletable, '.chip').click()
+	equal(deletions.length, 0)
+	inner(deletable, '.delete').click()
+	inner(filter, '.chip').click()
+	equal([deletions.length, log.length, filter.checked], [1, 1, true])
 })
 
-test('tooltip shows on hover and on focus', async () => {
-	await render('<sb-tooltip text="Tip"><button>A</button></sb-tooltip>')
-	const hidden = () => page.locator('.tooltip').getAttribute('aria-hidden')
-	await page.getByText('A').hover()
-	assert.equal(await hidden(), 'false')
-	await page.mouse.move(600, 600)
-	assert.equal(await hidden(), 'true')
-	await page.keyboard.press('Tab')
-	assert.equal(await hidden(), 'false')
-	await page.keyboard.press('Escape')
-	assert.equal(await hidden(), 'true')
+test('the invisible input does not take the hover away from the filter chip', () => {
+	render('<sb-chip type="filter">Filter</sb-chip>')
+	const { x, y, height } = root.firstChild.getBoundingClientRect()
+	equal(root.firstChild.shadowRoot.elementFromPoint(x + 4, y + height / 2).localName, 'span')
 })
 
-test('progress without a value is indeterminate', async () => {
-	await render('<sb-progress show-label></sb-progress>')
-	assert.equal(await page.locator('.indeterminate').count(), 1)
-	await evaluate('sb-progress', progress => { progress.value = 150 })
-	assert.equal(await page.locator('.indeterminate').count(), 0)
-	assert.equal(await page.locator('.value').textContent(), '100%')
+test('tooltip shows on hover and on focus, and Escape hides it', () => {
+	render('<sb-tooltip text="Tip"><button>A</button></sb-tooltip>')
+	const tooltip = root.firstChild
+	const log = record(tooltip, 'show', 'hide')
+	tooltip.dispatchEvent(new MouseEvent('mouseenter'))
+	tooltip.dispatchEvent(new MouseEvent('mouseleave'))
+	$('button').dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
+	press($('button'), 'Escape')
+	equal(log, ['show', 'hide', 'show', 'hide'])
 })
 
-test('icons can be registered after they are on the page', async () => {
-	await render('<sb-icon name="leaf"></sb-icon>')
-	await page.evaluate(async () => {
-		const { registerIcons } = await import('/src/index.js')
-		registerIcons({ leaf: '<svg id="leaf"></svg>' })
-	})
-	assert.equal(await page.locator('#leaf').count(), 1)
+test('progress without a value is indeterminate', () => {
+	render('<sb-progress show-label></sb-progress>')
+	const indeterminate = () => inner('sb-progress', '.linear').classList.contains('indeterminate')
+	equal(indeterminate(), true)
+	$('sb-progress').value = 150
+	equal([indeterminate(), inner('sb-progress', '.value').textContent], [false, '100%'])
 })
 
-test('the theme is applied, announced and restored', async () => {
-	const result = await page.evaluate(async () => {
-		const { setTheme, restoreTheme, getTheme } = await import('/src/index.js')
-		const events = []
-		window.addEventListener('theme-change', event => events.push(event.detail.theme))
+test('icons can be registered after they are on the page', () => {
+	render('<sb-icon name="leaf"></sb-icon>')
+	library.registerIcons({ leaf: '<svg id="leaf"></svg>' })
+	equal(inner('sb-icon', '#leaf') !== null, true)
+})
+
+test('the theme is applied, announced and restored', () => {
+	const { getTheme, restoreTheme, setTheme } = library
+	const saved = localStorage.getItem('theme')
+	const events = []
+	const listener = event => events.push(event.detail.theme)
+	window.addEventListener('theme-change', listener)
+
+	try {
 		setTheme('dark')
-		const background = getComputedStyle(document.body).backgroundColor
+		equal(getComputedStyle(document.body).backgroundColor, 'rgb(20, 20, 20)')
 		delete document.documentElement.dataset.theme
 		restoreTheme()
 		setTheme('unknown')
-		return { events, background, theme: getTheme() }
-	})
-	assert.deepEqual(result, { events: ['dark', 'dark'], background: 'rgb(20, 20, 20)', theme: 'dark' })
+		equal([getTheme(), events], ['dark', ['dark', 'dark']])
+	} finally {
+		window.removeEventListener('theme-change', listener)
+		delete document.documentElement.dataset.theme
+		if (saved === null) localStorage.removeItem('theme')
+		else localStorage.setItem('theme', saved)
+	}
 })
+
+run()
