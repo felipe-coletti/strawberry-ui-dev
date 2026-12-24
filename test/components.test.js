@@ -372,6 +372,25 @@ test('search bar searches, and clears', () => {
 	equal(find('sb-search-bar').value, '')
 })
 
+test('the button keeps its height while loading', () => {
+	const changes = []
+
+	for (const variant of ['filled', 'outline', 'ghost']) {
+		for (const size of ['small', 'medium', 'large']) {
+			for (const content of ['>Label', ' icon="x">Label', ' icon="x" aria-label="Close">']) {
+				render(`<sb-button variant="${variant}" size="${size}"${content}</sb-button>`)
+				const button = find('sb-button')
+				const { height } = button.getBoundingClientRect()
+				button.loading = true
+				const change = button.getBoundingClientRect().height - height
+				if (Math.abs(change) > 0.5) changes.push(`${variant} ${size}${content} ${change}`)
+			}
+		}
+	}
+
+	equal(changes, [])
+})
+
 test('the icon of the search bar follows the theme set on a part of the page', () => {
 	render('<div data-theme="dark"><sb-search-bar></sb-search-bar></div>')
 	equal(getComputedStyle(inner('sb-search-bar', 'sb-icon')).color, getComputedStyle(inner('sb-search-bar', 'input')).color)

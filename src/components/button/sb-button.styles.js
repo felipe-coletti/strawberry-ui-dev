@@ -143,6 +143,17 @@ export const buttonStyles = css(`
 		--sb-spinner-color: currentColor;
 	}
 
+	/* As tall as the content it replaces, so that the button keeps its height */
+	sb-spinner::part(spinner) {
+		height: 1lh;
+		width: 1lh;
+	}
+
+	.only-icon sb-spinner::part(spinner) {
+		height: 1em;
+		width: 1em;
+	}
+
 	.outline sb-spinner {
 		--sb-spinner-color: var(--sb-color-surface-disabled);
 	}
