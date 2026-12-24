@@ -6,6 +6,7 @@ What the components do for keyboards and assistive technologies, what the page s
 
 - **Native elements first.** Most components have a real `<button>`, `<input>`, `<a>` or `<dialog>` inside, so roles, states and keys come from the browser.
 - **Names and descriptions are copied.** Ids don't cross the shadow root, so `aria-labelledby` and `aria-describedby` pointing from or to the inside of a component don't work. Put `aria-label` and `aria-description` on the component: those with a control or a link inside pass them on to it.
+- **A `<label>` of the page works.** By `for` or around it, it names a form field that has no `label` or `aria-label` of its own. One that is linked after the field is on the page is only noticed on the next focus.
 - **The focus is visible.** Every control shows an outline in the accent color when it is focused by keyboard. `focus()` on a component focuses its control.
 - **`tone` is only color.** It says nothing to someone who can't see it, so the text also has to say what it indicates.
 
@@ -36,7 +37,7 @@ What the components do for keyboards and assistive technologies, what the page s
 
 - `label` names the control, and clicking on it moves the focus there. `helper-text` or, with `error`, `error-message` is its description.
 - `error` sets `aria-invalid`, and the message is an `alert`, so it is announced when it appears.
-- A placeholder disappears when typing starts, so it doesn't replace the label. The search bar uses it as the name only when there is no `aria-label`.
+- A placeholder disappears when typing starts, so it doesn't replace the label. The search bar uses it as the name only when there is no `aria-label` or `<label>`.
 - The clear button of the search bar is named by `clear-label`, "Clear" by default.
 - `sb-field` does the same for any control put inside it, without overwriting the `aria-*` attributes that the control already has:
 
@@ -56,10 +57,13 @@ A button with the `combobox` role that opens a `listbox`. The focus stays on the
 | --- | --- |
 | Enter, Space, Arrow Down, Arrow Up | opens the list |
 | Arrow Down, Arrow Up, Home, End | moves between the options |
+| Letters | open the list and move to the option that starts with what is typed |
 | Enter, Space | picks the option |
 | Escape, Tab | closes the list without picking |
 
-Give it a `label` or an `aria-label`: the placeholder is used as the name only without them.
+Disabled options are announced as such, and the keys skip them.
+
+Give it a `label`, an `aria-label` or a `<label>`: the placeholder is used as the name only without them.
 
 ### Checkboxes, switches and radio buttons
 

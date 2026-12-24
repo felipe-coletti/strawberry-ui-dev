@@ -72,7 +72,7 @@ Every component, with its properties and events, is in [`src/index.d.ts`](https:
 - `variant` is the shape of a component, and `tone` is what it indicates.
 - A value outside the accepted ones reads as the default, without a message in the console.
 - `to` is the address of every component that is a link.
-- `sb-select-field` takes `<option>` children or an `options` property.
+- `sb-select-field` takes `<option>` children, with `disabled` and `selected`, or an `options` property with the same data.
 
 ### React
 

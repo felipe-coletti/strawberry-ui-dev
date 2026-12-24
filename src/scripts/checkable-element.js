@@ -1,4 +1,5 @@
 import { css } from '../styles/base.js'
+import { hasContent } from './element.js'
 import { FormElement } from './form-element.js'
 
 export const checkableStyles = css(`
@@ -57,6 +58,7 @@ export class CheckableElement extends FormElement {
 		this._blockDisabledClicks()
 		this._delegateClicks()
 		this._control.addEventListener('change', () => {
+			this._isDirty = true
 			this._handleCheckedChange()
 			this._emitChange()
 		})
@@ -64,20 +66,28 @@ export class CheckableElement extends FormElement {
 
 	get checked() { return this._control.checked }
 	set checked(checked) {
-		this._control.checked = Boolean(checked)
-		this._handleCheckedChange()
+		this._isDirty = true
+		this._setChecked(checked)
 	}
 
 	attributeChangedCallback(name, oldValue, newValue) {
-		if (name === 'checked') this.checked = newValue !== null
-		else super.attributeChangedCallback(name, oldValue, newValue)
+		if (name !== 'checked') super.attributeChangedCallback(name, oldValue, newValue)
+		else if (!this._isDirty) this._setChecked(newValue !== null)
 	}
 
 	formStateRestoreCallback(state) {
 		this.checked = state === 'checked'
 	}
 
-	_reset() { this.checked = this.hasAttribute('checked') }
+	_reset() {
+		this._isDirty = false
+		this._setChecked(this.hasAttribute('checked'))
+	}
+
+	_setChecked(checked) {
+		this._control.checked = Boolean(checked)
+		this._handleCheckedChange()
+	}
 
 	_formValue() { return this.checked ? this.value : null }
 
@@ -91,7 +101,10 @@ export class CheckableElement extends FormElement {
 	_update() {
 		this._control.disabled = this._isDisabled
 		this._control.required = this.required
-		this._forwardAria(this._control)
+
+		// Its own text already names it, through the <label> around the input
+		const hasText = this.label || hasContent(this._find('slot:not([name])'))
+		this._forwardAria(this._control, { label: this.getAttribute('aria-label') || (hasText ? '' : this._outerLabel) })
 		this._find('.label').classList.toggle('disabled', this._isDisabled)
 		this._find('.text').textContent = this.label
 		this._syncForm()

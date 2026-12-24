@@ -237,6 +237,132 @@ test('the control follows the label and the messages of its component', () => {
 	equal(inner('sb-select-field', 'button').getAttribute('aria-label'), 'Fruit')
 })
 
+test('a <label> of the page names the field', async () => {
+	const name = tag => inner(tag, 'input, button').getAttribute('aria-label')
+
+	for (const tag of ['sb-text-field', 'sb-search-bar', 'sb-select-field', 'sb-checkbox', 'sb-switch', 'sb-radio-button']) {
+		render(`<label for="field">Outer</label><${tag} id="field"></${tag}>`)
+		equal([tag, name(tag)], [tag, 'Outer'])
+		find(tag).setAttribute('aria-label', 'Own')
+		equal([tag, name(tag)], [tag, 'Own'])
+		render(`<label>Around <${tag}><option>One</option></${tag}></label>`)
+		if (!['sb-checkbox', 'sb-switch', 'sb-radio-button'].includes(tag)) equal([tag, name(tag)], [tag, 'Around'])
+	}
+
+	render('<sb-text-field id="field"></sb-text-field>')
+	root.insertAdjacentHTML('beforeend', '<label for="field">Late</label>')
+	await nextTask()
+	equal(name('sb-text-field'), 'Late')
+	find('label').firstChild.data = 'Changed'
+	await nextTask()
+	equal(name('sb-text-field'), 'Changed')
+
+	render('<label for="field">Outer</label><sb-checkbox id="field" label="Own"></sb-checkbox>')
+	equal(name('sb-checkbox'), null)
+})
+
+test('a <label> around a checkbox toggles it once', () => {
+	render('<label><span>Terms</span> <sb-checkbox></sb-checkbox></label>')
+	const log = record(root, 'change')
+	find('span').click()
+	equal(find('sb-checkbox').checked, true)
+	inner('sb-checkbox', 'label').click()
+	equal(find('sb-checkbox').checked, false)
+	equal(log.length, 2)
+})
+
+test('the attributes only give the initial state, as in native inputs', async () => {
+	render(`<form>
+		<sb-text-field value="a"></sb-text-field>
+		<sb-checkbox></sb-checkbox>
+		<sb-select-field><option value="1">One</option><option value="2">Two</option></sb-select-field>
+	</form>`)
+	const [text, checkbox, select] = find('form').children
+	const state = () => [text.value, checkbox.checked, select.value]
+	const change = value => {
+		text.setAttribute('value', value)
+		checkbox.toggleAttribute('checked', value === '2')
+		select.setAttribute('value', value)
+	}
+
+	change('2')
+	equal(state(), ['2', true, '2'])
+
+	inner(text, 'input').value = 'typed'
+	inner(text, 'input').dispatchEvent(new Event('input', { bubbles: true, composed: true }))
+	checkbox.click()
+	press(inner(select, 'button'), 'ArrowDown', 'ArrowUp', 'Enter')
+	equal(state(), ['typed', false, '1'])
+	change('1')
+	change('2')
+	equal(state(), ['typed', false, '1'])
+
+	const reset = next(find('form'), 'reset')
+	find('form').reset()
+	await reset
+	await nextTask()
+	equal(state(), ['2', true, '2'])
+	change('1')
+	equal(state(), ['1', false, '1'])
+})
+
+test('select field follows the disabled and selected options', async () => {
+	render(`<form><sb-select-field name="fruit">
+		<option value="a" selected>Apple</option>
+		<option value="b" disabled>Banana</option>
+		<option value="c">Cherry</option>
+		<optgroup disabled><option value="d">Date</option></optgroup>
+	</sb-select-field></form>`)
+	const select = find('sb-select-field')
+	const button = inner(select, 'button')
+	const log = record(select, 'change')
+	equal(formData(), { fruit: 'a' })
+	button.click()
+	inner(select, '#option-2').click()
+	equal([select.value, log.length], ['a', 0])
+	press(button, 'ArrowDown', 'Enter')
+	equal([select.value, log.length], ['c', 1])
+	press(button, 'ArrowDown', 'End', 'Enter')
+	equal(select.value, 'c')
+	select.value = 'b'
+	equal(formData(), {})
+	find('form').reset()
+	await nextTask()
+	equal(formData(), { fruit: 'a' })
+	find('[value=c]').selected = true
+	find('[value=c]').toggleAttribute('selected', true)
+	await nextTask()
+	equal(select.value, 'c')
+	select.options = [{ value: 'x', label: 'X' }, { value: 'y', label: 'Y', selected: true }]
+	equal(select.value, 'y')
+})
+
+test('typing in the select field moves to the option', () => {
+	render('<sb-select-field></sb-select-field>')
+	const select = root.firstChild
+	const button = inner(select, 'button')
+	const labels = ['Apple', 'Banana', 'Blackberry', 'Black currant', 'Água', 'Blueberry']
+	select.options = labels.map(label => ({ value: label, label, disabled: label === 'Blueberry' }))
+	const typed = (...keys) => {
+		press(button, 'Escape', ...keys)
+		return inner(select, '.focused').textContent
+	}
+
+	equal(typed('b'), 'Banana')
+	equal([button.getAttribute('aria-expanded'), select.value], ['true', ''])
+	equal(typed('b', 'b'), 'Blackberry')
+	equal(typed('b', 'b', 'b', 'b'), 'Banana')
+	equal(typed(...'black c'), 'Black currant')
+	equal(typed(...'agu'), 'Água')
+	equal(typed('z'), '')
+	press(button, 'Escape', 'b', 'Enter')
+	equal(select.value, 'Banana')
+	press(button, 'b', 'ArrowDown', ' ')
+	equal(select.value, 'Black currant')
+	press(button, ...'app', ' ')
+	equal(select.value, 'Apple')
+})
+
 test('search bar searches, and clears', () => {
 	render('<sb-search-bar value="berry"></sb-search-bar>')
 	const log = record(find('sb-search-bar'), 'search', 'input', 'change')

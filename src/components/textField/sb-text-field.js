@@ -71,7 +71,10 @@ export class TextField extends TextInputElement {
 		this._control.required = this.required
 		this._control.readOnly = this.readonly
 
-		this._forwardAria(this._control, { label: this.label, description: this.error ? this.errorMessage : this.helperText })
+		this._forwardAria(this._control, {
+			label: this.label || this.getAttribute('aria-label') || this._outerLabel,
+			description: this.error ? this.errorMessage : this.helperText
+		})
 
 		field.label = this.label
 		field.required = this.required

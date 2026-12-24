@@ -10,7 +10,10 @@ export class TextInputElement extends FormElement {
 	constructor() {
 		super()
 
-		this._control.addEventListener('input', () => this._handleValueChange())
+		this._control.addEventListener('input', () => {
+			this._isDirty = true
+			this._handleValueChange()
+		})
 		this._control.addEventListener('change', () => this._emitChange())
 		this._control.addEventListener('keydown', event => {
 			if (event.key === 'Enter' && !event.isComposing) this._handleEnter()
@@ -19,20 +22,28 @@ export class TextInputElement extends FormElement {
 
 	get value() { return this._control.value }
 	set value(value) {
-		this._control.value = value ?? ''
-		this._handleValueChange()
+		this._isDirty = true
+		this._setValue(value)
 	}
 
 	attributeChangedCallback(name, oldValue, newValue) {
-		if (name === 'value') this.value = newValue
-		else super.attributeChangedCallback(name, oldValue, newValue)
+		if (name !== 'value') super.attributeChangedCallback(name, oldValue, newValue)
+		else if (!this._isDirty) this._setValue(newValue)
 	}
 
 	formStateRestoreCallback(state) {
 		this.value = state
 	}
 
-	_reset() { this.value = this.getAttribute('value') }
+	_reset() {
+		this._isDirty = false
+		this._setValue(this.getAttribute('value'))
+	}
+
+	_setValue(value) {
+		this._control.value = value ?? ''
+		this._handleValueChange()
+	}
 
 	_handleValueChange() { this._syncForm() }
 
