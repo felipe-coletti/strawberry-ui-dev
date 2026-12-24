@@ -1,7 +1,15 @@
 {
 	"name": "@strawberry-ui/elements",
-	"version": "1.0.0",
+	"version": "0.1.0",
 	"description": "Framework-agnostic web components of the Strawberry Design System",
+	"keywords": [
+		"web-components",
+		"custom-elements",
+		"design-system",
+		"ui"
+	],
+	"homepage": "https://strawberry-design-system.github.io/strawberry-ui/",
+	"bugs": "https://github.com/strawberry-design-system/strawberry-ui/issues",
 	"license": "MIT",
 	"type": "module",
 	"repository": {
