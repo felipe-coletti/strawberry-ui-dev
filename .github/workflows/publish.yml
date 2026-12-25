@@ -1,0 +1,43 @@
+name: Publish
+
+# Publishing a release on GitHub also publishes its version on npm
+on:
+  release:
+    types: [published]
+
+permissions: {}
+
+jobs:
+  test:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/test.yml
+
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      # npm trusts this workflow through OpenID Connect, so there is no token to keep
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      # Trusted publishing needs npm 11.5.1, newer than the one in the runner
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Check that the tag has the version of the package
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version="v$(node --print 'require("./package.json").version')"
+          if [ "$TAG" != "$version" ]; then
+            echo "::error::The tag is $TAG, but package.json has $version"
+            exit 1
+          fi
+
+      - run: npm publish
