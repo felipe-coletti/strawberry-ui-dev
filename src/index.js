@@ -1,3 +1,4 @@
+export { Avatar } from './components/avatar/sb-avatar.js'
 export { Button } from './components/button/sb-button.js'
 export { Card } from './components/card/sb-card.js'
 export { Checkbox } from './components/checkbox/sb-checkbox.js'

@@ -6,7 +6,7 @@ export type ButtonVariant = 'filled' | 'outline' | 'ghost'
 export type Tone = 'accent' | 'neutral' | 'positive' | 'warning' | 'negative'
 export type Size = 'small' | 'medium' | 'large'
 export type Placement = 'top' | 'right' | 'bottom' | 'left'
-export type IconName = 'placeholder' | 'arrow-down' | 'arrow-left' | 'arrow-right' | 'arrow-up' | 'search' | 'x' | (string & {})
+export type IconName = 'placeholder' | 'arrow-down' | 'arrow-left' | 'arrow-right' | 'arrow-up' | 'search' | 'user' | 'x' | (string & {})
 
 export interface SelectOption {
 	value: string
@@ -46,6 +46,14 @@ declare class SbDialogElement extends HTMLElement {
 declare class SbNavItemElement extends HTMLElement {
 	to: string | null
 	selected: boolean
+}
+
+/** Without an image, or while it loads, shows the initials of the name */
+export class Avatar extends HTMLElement {
+	/** Also what screen readers announce */
+	name: string
+	src: string | null
+	size: Size
 }
 
 export class Button extends SbFormElement {
@@ -221,6 +229,7 @@ export function registerIcons(icons: Record<string, string>): void
 
 declare global {
 	interface HTMLElementTagNameMap {
+		'sb-avatar': Avatar
 		'sb-button': Button
 		'sb-card': Card
 		'sb-checkbox': Checkbox
