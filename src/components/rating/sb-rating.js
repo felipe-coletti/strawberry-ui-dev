@@ -57,7 +57,7 @@ const styles = css(`
 			width: 0;
 		}
 
-		label:is(:hover, :has(~ label:hover)) .fill {
+		.stars label:is(:hover, :has(~ label:hover)) .fill {
 			width: 100%;
 		}
 	}
