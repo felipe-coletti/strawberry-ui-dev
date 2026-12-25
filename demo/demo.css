@@ -59,6 +59,10 @@ section, form, #buttons, .content {
 	gap: var(--sb-space-medium);
 }
 
+#scroller sb-card {
+	width: 180px;
+}
+
 output {
 	overflow-wrap: anywhere;
 }

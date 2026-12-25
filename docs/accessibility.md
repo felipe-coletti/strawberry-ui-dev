@@ -144,6 +144,14 @@ A native modal `<dialog>`: the focus stays inside, the rest of the page is inert
 
 - The pagination is already a `<nav>`, named "Pagination" unless it has an `aria-label`. The current page has `aria-current="page"`, the arrows are named by `previous-label` and `next-label`, and the focus is kept when the page changes.
 
+### Scroller
+
+`sb-scroller`
+
+- The items keep their order for the keyboard and for screen readers, and one that is out of sight scrolls into view when it is focused.
+- The buttons are named by `previous-label` and `next-label`, "Previous" and "Next" by default. At each end one of them is disabled, and the focus goes to the other. They only appear when the items don't fit.
+- With an `aria-label`, it is announced as a group.
+
 ### Tooltip
 
 `sb-tooltip`

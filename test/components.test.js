@@ -593,6 +593,75 @@ test('the <label> of the page names the rating and moves the focus to the chosen
 	equal([find('sb-rating').shadowRoot.activeElement?.value, find('sb-rating').value], ['3', 3])
 })
 
+// The ends of the scroll, without waiting for the animation
+async function scrollerWith(count, width) {
+	const items = Array.from({ length: count }, () => `<button style="width: ${width}px">A</button>`).join('')
+	render(`<div style="width: 400px"><sb-scroller>${items}</sb-scroller></div>`)
+	const scroller = find('sb-scroller')
+	const container = inner(scroller, '.items')
+	const settle = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+	container.style.scrollBehavior = 'auto'
+	await settle()
+
+	return {
+		scroller,
+		settle,
+		buttons: () => ['.previous', '.next'].filter(name => inner(scroller, name).checkVisibility() && !inner(scroller, name).disabled),
+		press: async name => {
+			inner(scroller, name).focus()
+			inner(scroller, name).click()
+			await settle()
+		},
+		// Index of the items that are whole in the visible area
+		visible: () => {
+			const area = container.getBoundingClientRect()
+			return [...scroller.children].flatMap((item, index) => {
+				const { left, right } = item.getBoundingClientRect()
+				return left >= area.left && right <= area.right ? [index] : []
+			})
+		}
+	}
+}
+
+test('the scroller goes through every item, and back', async () => {
+	const { scroller, buttons, press, visible } = await scrollerWith(7, 150)
+	equal([buttons(), visible()], [['.next'], [0, 1]])
+	await press('.next')
+	equal([buttons(), visible()], [['.previous', '.next'], [2, 3]])
+	await press('.next')
+	await press('.next')
+	equal([buttons(), visible()], [['.previous'], [5, 6]])
+	equal(scroller.shadowRoot.activeElement === inner(scroller, '.previous'), true)
+	await press('.previous')
+	equal(visible(), [3, 4])
+	await press('.previous')
+	await press('.previous')
+	equal([buttons(), visible()], [['.next'], [0, 1]])
+})
+
+test('the scroller shows one item at a time when they have its width', async () => {
+	const { scroller, press, visible, settle } = await scrollerWith(3, 400)
+	for (const item of scroller.children) item.style.width = '100%'
+	await settle()
+	const seen = [visible()]
+	for (const name of ['.next', '.next', '.previous']) {
+		await press(name)
+		seen.push(visible())
+	}
+	equal(seen, [[0], [1], [2], [1]])
+})
+
+test('the scroller only has buttons when the items do not fit', async () => {
+	const { scroller, buttons, settle } = await scrollerWith(2, 100)
+	equal(buttons(), [])
+	scroller.append(...Array.from({ length: 4 }, () => scroller.firstChild.cloneNode(true)))
+	await settle()
+	equal(buttons(), ['.next'])
+	scroller.replaceChildren()
+	await settle()
+	equal(buttons(), [])
+})
+
 test('icons can be registered after they are on the page', () => {
 	render('<sb-icon name="leaf"></sb-icon>')
 	library.registerIcons({ leaf: '<svg id="leaf"></svg>' })

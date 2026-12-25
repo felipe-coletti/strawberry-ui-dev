@@ -162,6 +162,12 @@ export class Rating extends SbFormElement {
 	readonly: boolean
 }
 
+/** A line of items that scrolls sideways */
+export class Scroller extends HTMLElement {
+	previousLabel: string
+	nextLabel: string
+}
+
 /**
  * Dispatches `input` and `change`, and also `search` on Enter.
  * Cancelling `search` keeps the form from being submitted
@@ -256,6 +262,7 @@ declare global {
 		'sb-progress': Progress
 		'sb-radio-button': RadioButton
 		'sb-rating': Rating
+		'sb-scroller': Scroller
 		'sb-search-bar': SearchBar
 		'sb-select-field': SelectField
 		'sb-spinner': Spinner

@@ -19,6 +19,16 @@ for (const variant of ['filled', 'outline', 'ghost']) {
 	byId('buttons').append(row)
 }
 
+for (const fruit of ['Strawberry', 'Raspberry', 'Blueberry', 'Blackberry', 'Cherry', 'Cranberry', 'Grape', 'Plum']) {
+	const card = document.createElement('sb-card')
+	const text = document.createElement('sb-text')
+	text.className = 'content'
+	text.size = 'medium'
+	text.textContent = fruit
+	card.append(text)
+	byId('scroller').append(card)
+}
+
 byId('form').addEventListener('submit', event => {
 	event.preventDefault()
 	byId('result').textContent = JSON.stringify(Object.fromEntries(new FormData(event.target)))
