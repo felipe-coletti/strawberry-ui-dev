@@ -85,6 +85,21 @@ Give it a `label`, an `aria-label` or a `<label>`: the placeholder is used as th
 </fieldset>
 ```
 
+### Rating
+
+`sb-rating`
+
+A group of radio buttons, one for each star, named by their number.
+
+| Keys | Action |
+| --- | --- |
+| Arrows | choose the next or the previous star |
+| Space | chooses the star, when there is none |
+| Delete, Backspace | clear the rating, unless it is `required` |
+
+- The group is named "Rating" unless it has an `aria-label` or a `<label>`. Say what is being rated.
+- With `readonly` it is announced as an image, with the name and the value, such as "Rating: 4.5 / 5".
+
 ### Chips
 
 `sb-chip`
@@ -171,7 +186,7 @@ It is announced as an image, by its `name`. Without one, it is ignored. When the
 
 ## Contrast
 
-In both themes, texts and tones reach 4.5 to 1 against what is behind them, including on hover. The outline of the fields and the background of a switch that is off, both in `--sb-color-control`, reach 3 to 1. A test checks these pairs. Disabled components are left out, as in WCAG.
+In both themes, texts and tones reach 4.5 to 1 against what is behind them, including on hover. The outline of the fields and the background of a switch that is off, both in `--sb-color-control`, reach 3 to 1, and so does the outline of the stars, in `--sb-color-rating-outline`. A test checks these pairs. Disabled components are left out, as in WCAG.
 
 ## Motion
 
