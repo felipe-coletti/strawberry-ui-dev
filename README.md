@@ -119,6 +119,8 @@ python3 -m http.server
 
 The tests simulate the events, so they don't cover what only a real keyboard or mouse triggers, such as the Tab order.
 
+To release a version, set it in `package.json` and, once that is in `main`, publish a GitHub release with the tag `v` and the version, such as `v1.2.3`. The [workflow](https://github.com/strawberry-design-system/strawberry-ui/blob/main/.github/workflows/publish.yml) runs the tests and publishes it on npm.
+
 ## Contributing
 
 Want to help make Strawberry UI even sweeter? Contributions are more than welcome. Open an issue or submit a pull request — let's build this together.

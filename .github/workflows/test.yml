@@ -3,6 +3,8 @@ name: Test
 on:
   push:
   pull_request:
+  # Also runs before publishing
+  workflow_call:
 
 permissions:
   contents: read
