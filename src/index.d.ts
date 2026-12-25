@@ -155,8 +155,10 @@ export class RadioButton extends SbCheckableElement {}
 
 /** Dispatches `input` and `change` when the user chooses a star, or clears the rating by choosing the same one again */
 export class Rating extends SbFormElement {
-	/** From 1 to 5, or 0 for none. Only with `readonly` it can have decimals */
+	/** From 1 to 5, or 0 for none. With `readonly` it can have any decimals */
 	value: number
+	/** Whether only whole stars can be chosen, or also halves */
+	step: 1 | 0.5
 	required: boolean
 	/** Only shows the value */
 	readonly: boolean

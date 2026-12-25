@@ -545,7 +545,7 @@ test('avatar shows the initials until there is an image', async () => {
 test('rating is chosen, cleared, validated and reset with the form', async () => {
 	render('<form><sb-rating name="rating" value="2"></sb-rating></form>')
 	const rating = find('sb-rating')
-	const [first, , , fourth] = rating.shadowRoot.querySelectorAll('input')
+	const [first, fourth] = ['1', '4'].map(value => inner(rating, `[value="${value}"]`))
 	const log = record(rating, 'input', 'change')
 	const values = []
 	rating.addEventListener('input', () => values.push(rating.value))
@@ -571,6 +571,22 @@ test('rating is chosen, cleared, validated and reset with the form', async () =>
 	rating.disabled = true
 	fourth.click()
 	equal([formData(), rating.value], [{}, 2])
+})
+
+test('rating only accepts halves with the step', () => {
+	render('<form><sb-rating name="rating" value="2.5" required></sb-rating></form>')
+	const rating = find('sb-rating')
+	const half = inner(rating, '[value="3.5"]')
+	const options = () => [...rating.shadowRoot.querySelectorAll('input')].filter(input => !input.disabled && input.checkVisibility()).length
+	equal([rating.step, rating.value, options()], [1, 3, 5])
+	rating.step = 0.5
+	equal([rating.value, options(), formData()], [2.5, 10, { rating: '2.5' }])
+	half.click()
+	equal([rating.value, half.checked, rating.checkValidity()], [3.5, true, true])
+	rating.value = 0
+	equal([rating.value, rating.validity.valueMissing], [0, true])
+	rating.setAttribute('step', '0.3')
+	equal([rating.step, options()], [1, 5])
 })
 
 test('a readonly rating shows decimals and lets the clicks through', () => {

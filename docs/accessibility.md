@@ -98,6 +98,7 @@ A group of radio buttons, one for each star, named by their number.
 | Delete, Backspace | clear the rating, unless it is `required` |
 
 - The group is named "Rating" unless it has an `aria-label` or a `<label>`. Say what is being rated.
+- With `step="0.5"` there are ten options, from 0.5 to 5, and the arrows go by halves. Each one is 14 by 24 pixels, below the 24 by 24 of WCAG 2.5.8, so prefer whole stars where people use their fingers.
 - With `readonly` it is announced as an image, with the name and the value, such as "Rating: 4.5 / 5".
 
 ### Chips

@@ -1,6 +1,6 @@
 import '../icon/sb-icon.js'
 import { css } from '../../styles/base.js'
-import { define } from '../../scripts/element.js'
+import { define, setOptionalAttribute } from '../../scripts/element.js'
 import { FormElement } from '../../scripts/form-element.js'
 import { hiddenInputStyles } from '../../scripts/checkable-element.js'
 
@@ -17,10 +17,27 @@ const styles = css(`
 		width: fit-content;
 	}
 
-	label {
-		cursor: pointer;
+	.star {
 		padding-inline: calc(var(--sb-space-xsmall) / 2);
 		position: relative;
+	}
+
+	/* Over the star: the whole one takes all of it, and the half, when there is one, the first part */
+	label {
+		cursor: pointer;
+		inset: 0;
+		position: absolute;
+		z-index: 1;
+	}
+
+	.half {
+		right: 50%;
+		z-index: 2;
+	}
+
+	.star:has(input:focus-visible) .box {
+		outline: 2px solid var(--sb-color-accent);
+		outline-offset: 2px;
 	}
 
 	.box {
@@ -57,8 +74,12 @@ const styles = css(`
 			width: 0;
 		}
 
-		.stars label:is(:hover, :has(~ label:hover)) .fill {
+		.stars .star:is(:hover, :has(~ .star:hover)) .fill {
 			width: 100%;
+		}
+
+		.stars .star:has(.half:hover) .fill {
+			width: 50%;
 		}
 	}
 
@@ -86,8 +107,9 @@ const styles = css(`
 `)
 
 const star = value => `
-	<label>
-		<input type="radio" name="star" value="${value}" aria-label="${value}">
+	<span class="star">
+		<label class="half"><input type="radio" name="star" value="${value - 0.5}" aria-label="${value - 0.5}"></label>
+		<label><input type="radio" name="star" value="${value}" aria-label="${value}"></label>
 		<span class="box">
 			<sb-icon name="star"></sb-icon>
 			<span class="fill">
@@ -95,13 +117,14 @@ const star = value => `
 				<sb-icon class="outline" name="star"></sb-icon>
 			</span>
 		</span>
-	</label>
+	</span>
 `
 
-// From 1 to 5 stars, or 0 for none. With `readonly` it only shows the value, which can have decimals.
+// From 1 to 5 stars, or 0 for none. With `step` as 0.5, halves can also be chosen.
+// With `readonly` it only shows the value, which can have any decimals.
 // As in native inputs, the `value` attribute is only the initial value
 export class Rating extends FormElement {
-	static props = { ...FormElement.props, readonly: false }
+	static props = { ...FormElement.props, readonly: false, step: 1 }
 	static styles = [hiddenInputStyles, styles]
 	static template = `
 		<div class="stars" part="stars">${Array.from({ length: MAX }, (_, index) => star(index + 1)).join('')}</div>
@@ -135,7 +158,11 @@ export class Rating extends FormElement {
 		})
 	}
 
-	get value() { return this.readonly ? this._value : Math.round(this._value) }
+	// Only whole stars or halves
+	get step() { return Number(this.getAttribute('step')) === 0.5 ? 0.5 : 1 }
+	set step(step) { setOptionalAttribute(this, 'step', step) }
+
+	get value() { return this.readonly ? this._value : Math.round(this._value / this.step) * this.step }
 	set value(value) { this._choose(value) }
 
 	attributeChangedCallback(name, oldValue, newValue) {
@@ -149,8 +176,12 @@ export class Rating extends FormElement {
 
 	// By default it would go to the first star, and not to the chosen one
 	focus(options) {
-		(this._inputs.find(input => input.checked) ?? this._control).focus(options)
+		const input = this._inputs.find(input => input.checked) ?? this._inputs.find(input => !input.disabled)
+		input?.focus(options)
 	}
+
+	// The first whole star, since the halves are disabled without the step
+	get _control() { return this._find('label:not(.half) input') }
 
 	get _clickTarget() { return this._isDisabled ? this._control : null }
 
@@ -189,11 +220,17 @@ export class Rating extends FormElement {
 		this._forwardAria(this._stars)
 		this._stars.setAttribute('aria-label', readonly ? `${name}: ${value} / ${MAX}` : name)
 
-		this._inputs.forEach((input, index) => {
-			input.checked = value === index + 1
-			input.disabled = readonly || this._isDisabled
+		for (const input of this._inputs) {
+			const label = input.parentElement
+
+			label.hidden = label.classList.contains('half') && this.step === 1
+			input.checked = value === Number(input.value)
+			input.disabled = readonly || this._isDisabled || label.hidden
 			input.required = required
-			input.parentElement.style.setProperty('--_fill', `${Math.min(Math.max(value - index, 0), 1) * 100}%`)
+		}
+
+		Array.from(this._stars.children).forEach((star, index) => {
+			star.style.setProperty('--_fill', `${Math.min(Math.max(value - index, 0), 1) * 100}%`)
 		})
 
 		this._syncForm()
