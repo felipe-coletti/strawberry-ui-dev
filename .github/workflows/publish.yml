@@ -1,6 +1,6 @@
 name: Publish
 
-# Publishing a release on GitHub also publishes its version on npm
+# Publishing a release on GitHub also sends its version to npm, where a maintainer approves it
 on:
   release:
     types: [published]
@@ -24,7 +24,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
-      # Trusted publishing needs npm 11.5.1, newer than the one in the runner
+      # Staged publishing needs npm 11.15, newer than the one in the runner
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
@@ -40,4 +40,5 @@ jobs:
             exit 1
           fi
 
-      - run: npm publish
+      # The version only becomes public after the approval, which asks for 2FA
+      - run: npm stage publish
