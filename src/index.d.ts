@@ -6,7 +6,7 @@ export type ButtonVariant = 'filled' | 'outline' | 'ghost'
 export type Tone = 'accent' | 'neutral' | 'positive' | 'warning' | 'negative'
 export type Size = 'small' | 'medium' | 'large'
 export type Placement = 'top' | 'right' | 'bottom' | 'left'
-export type IconName = 'placeholder' | 'arrow-down' | 'arrow-left' | 'arrow-right' | 'arrow-up' | 'search' | 'user' | 'x' | (string & {})
+export type IconName = 'placeholder' | 'arrow-down' | 'arrow-left' | 'arrow-right' | 'arrow-up' | 'search' | 'star' | 'star-filled' | 'user' | 'x' | (string & {})
 
 export interface SelectOption {
 	value: string
@@ -153,6 +153,15 @@ export class Progress extends HTMLElement {
 
 export class RadioButton extends SbCheckableElement {}
 
+/** Dispatches `input` and `change` when the user chooses a star, or clears the rating by choosing the same one again */
+export class Rating extends SbFormElement {
+	/** From 1 to 5, or 0 for none. Only with `readonly` it can have decimals */
+	value: number
+	required: boolean
+	/** Only shows the value */
+	readonly: boolean
+}
+
 /**
  * Dispatches `input` and `change`, and also `search` on Enter.
  * Cancelling `search` keeps the form from being submitted
@@ -246,6 +255,7 @@ declare global {
 		'sb-pagination': Pagination
 		'sb-progress': Progress
 		'sb-radio-button': RadioButton
+		'sb-rating': Rating
 		'sb-search-bar': SearchBar
 		'sb-select-field': SelectField
 		'sb-spinner': Spinner

@@ -542,6 +542,57 @@ test('avatar shows the initials until there is an image', async () => {
 	equal(visible(), ['sb-icon'])
 })
 
+test('rating is chosen, cleared, validated and reset with the form', async () => {
+	render('<form><sb-rating name="rating" value="2"></sb-rating></form>')
+	const rating = find('sb-rating')
+	const [first, , , fourth] = rating.shadowRoot.querySelectorAll('input')
+	const log = record(rating, 'input', 'change')
+	const values = []
+	rating.addEventListener('input', () => values.push(rating.value))
+	equal(formData(), { rating: '2' })
+	fourth.click()
+	equal([formData(), log], [{ rating: '4' }, ['input', 'change']])
+	fourth.click()
+	equal([formData(), rating.value, fourth.checked, log.length], [{}, 0, false, 4])
+	fourth.click()
+	press(fourth, 'Delete')
+	equal([rating.value, log.length], [0, 8])
+	rating.required = true
+	equal(rating.validity.valueMissing, true)
+	first.click()
+	first.click()
+	equal([rating.value, rating.checkValidity()], [1, true])
+	rating.value = 9
+	equal(rating.value, 5)
+	equal(values, [4, 0, 4, 0, 1])
+	find('form').reset()
+	await nextTask()
+	equal(formData(), { rating: '2' })
+	rating.disabled = true
+	fourth.click()
+	equal([formData(), rating.value], [{}, 2])
+})
+
+test('a readonly rating shows decimals and lets the clicks through', () => {
+	render('<sb-rating value="3.5" readonly required aria-label="Average"></sb-rating>')
+	const rating = root.firstChild
+	const stars = inner(rating, '.stars')
+	const fills = [...stars.children].map(star => star.style.getPropertyValue('--_fill'))
+	equal(fills, ['100%', '100%', '100%', '50%', '0%'])
+	equal([rating.value, stars.getAttribute('role'), stars.getAttribute('aria-label')], [3.5, 'img', 'Average: 3.5 / 5'])
+	const { x, y } = rating.getBoundingClientRect()
+	equal(rating.shadowRoot.elementFromPoint(x + 8, y + 8)?.localName ?? null, 'sb-rating')
+	rating.readonly = false
+	equal(rating.value, 4)
+})
+
+test('the <label> of the page names the rating and moves the focus to the chosen star', () => {
+	render('<label for="rating">Taste</label><sb-rating id="rating" value="3"></sb-rating>')
+	equal(inner('sb-rating', '.stars').getAttribute('aria-label'), 'Taste')
+	find('label').click()
+	equal([find('sb-rating').shadowRoot.activeElement?.value, find('sb-rating').value], ['3', 3])
+})
+
 test('icons can be registered after they are on the page', () => {
 	render('<sb-icon name="leaf"></sb-icon>')
 	library.registerIcons({ leaf: '<svg id="leaf"></svg>' })
@@ -581,7 +632,8 @@ test('texts and controls have enough contrast in both themes', () => {
 		['text-default', 'surface-hover'],
 		['text-inverse', 'accent'],
 		['text-inverse', 'accent-hover'],
-		['control', 'surface-default', 3]
+		['control', 'surface-default', 3],
+		['rating-outline', 'surface-default', 3]
 	]
 
 	const low = ['light', 'dark'].flatMap(theme => {

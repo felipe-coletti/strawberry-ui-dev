@@ -19,6 +19,8 @@
 	--sb-color-information-soft: #17a2b820;
 	--sb-color-border: var(--sb-palette-gray-300);
 	--sb-color-control: var(--sb-palette-gray-500);
+	--sb-color-rating: var(--sb-palette-star-mid);
+	--sb-color-rating-outline: var(--sb-palette-star-dark);
 	--sb-color-surface-backdrop: #00000030;
 	--sb-color-surface-default: var(--sb-palette-white);
 	--sb-color-surface-disabled: var(--sb-palette-gray-400);
@@ -52,6 +54,8 @@
 	--sb-color-information-soft: #6fd1e020;
 	--sb-color-border: var(--sb-palette-gray-600);
 	--sb-color-control: var(--sb-palette-gray-500);
+	--sb-color-rating: var(--sb-palette-star-mid);
+	--sb-color-rating-outline: var(--sb-palette-star-mid);
 	--sb-color-surface-backdrop: #ffffff30;
 	--sb-color-surface-default: var(--sb-palette-gray-950);
 	--sb-color-surface-disabled: var(--sb-palette-gray-700);
