@@ -151,6 +151,16 @@ Both have the `progressbar` role, and the progress has its value too. Say what i
 <sb-progress value="60" aria-label="Upload"></sb-progress>
 ```
 
+### Avatar
+
+`sb-avatar`
+
+It is announced as an image, by its `name`. Without one, it is ignored. When the name is already written beside it, hide the avatar so it isn't announced twice:
+
+```html
+<sb-avatar name="Ana Souza" aria-hidden="true"></sb-avatar> Ana Souza
+```
+
 ### Content
 
 `sb-heading`, `sb-text`, `sb-icon`, `sb-card`, `sb-divider`

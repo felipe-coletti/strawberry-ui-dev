@@ -523,6 +523,25 @@ test('progress without a value is indeterminate', () => {
 	equal([indeterminate(), inner('sb-progress', '.value').textContent], [false, '100%'])
 })
 
+test('avatar shows the initials until there is an image', async () => {
+	render('<sb-avatar name="ana maria de souza"></sb-avatar>')
+	const avatar = root.firstChild
+	const image = inner(avatar, 'img')
+	const visible = () => [...inner(avatar, '.avatar').children].filter(element => !element.hidden).map(element => element.localName)
+	equal([visible(), inner(avatar, '.initials').textContent], [['span'], 'AS'])
+	avatar.src = '../demo/favicon.svg'
+	equal(visible(), ['span'])
+	await next(image, 'load')
+	equal(visible(), ['img'])
+	avatar.name = 'Bia'
+	equal([visible(), inner(avatar, '.initials').textContent], [['img'], 'B'])
+	avatar.src = './missing.png'
+	await next(image, 'error')
+	equal(visible(), ['span'])
+	avatar.name = ''
+	equal(visible(), ['sb-icon'])
+})
+
 test('icons can be registered after they are on the page', () => {
 	render('<sb-icon name="leaf"></sb-icon>')
 	library.registerIcons({ leaf: '<svg id="leaf"></svg>' })
