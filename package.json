@@ -1,6 +1,6 @@
 {
 	"name": "@strawberry-ui/elements",
-	"version": "0.3.0",
+	"version": "0.3.1",
 	"description": "Framework-agnostic web components of the Strawberry Design System",
 	"keywords": [
 		"web-components",
